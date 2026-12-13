@@ -1,0 +1,29 @@
+# QScope browser workspace
+
+This is the React and TypeScript interface to the [FastAPI service](../docs/api-walkthrough.md). See the [two-terminal setup](../README.md#open-the-react-debugger) and [guided code walkthrough](../docs/frontend-walkthrough.md).
+
+## Development
+
+Use a current Node installation with npm. Run these commands from this directory. Run the install command once after cloning or when the lockfile changes.
+
+~~~powershell
+npm.cmd ci
+npm.cmd run dev -- --port 5173 --strictPort
+~~~
+
+Vite serves the debugger on [localhost](http://127.0.0.1:5173/) and forwards requests under `/api` to `http://127.0.0.1:8000`. Set `QSCOPE_API` before starting Vite to change the backend origin. Keep the sibling `examples` directory in place for development and builds. Vite imports the circuits as text.
+
+## Checks
+
+| Command | What it verifies |
+| --- | --- |
+| `npm.cmd test` | Amplitudes, relative phase, filtering and numeric formatting. Runs offline. |
+| `npm.cmd run test:live` | Real requests from the TypeScript client through Vite on port 5173 to FastAPI. Requires both local servers. |
+| `npm.cmd run build` | Strict TypeScript checks, Vite production build and static packaging. |
+| `npm.cmd run test:sites` | Static routing and package contents after a build. |
+
+The built browser assets in `dist/client` need a server routing `/api` to FastAPI. The local Vite preview includes that proxy. The static package alone cannot simulate circuits.
+
+## State model
+
+`App.tsx` owns the draft, the last successful run and a step index. Snapshot 0 is the input state. Snapshot k follows the operation at array index k − 1. The editor, history, circuit and inspector all read this same step. A pin captures the last successful source. The browser never writes into the project files. Reloading returns to the phase-flip example.

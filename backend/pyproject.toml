@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "qscope-debugger"
+version = "0.1.0.dev0"
+description = "Step through ideal quantum circuits and compare their statevectors."
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115,<1",
+    "pydantic>=2.11,<3",
+    "uvicorn>=0.34,<1",
+    "numpy>=2.0,<3",
+    "qiskit>=2.3,<3",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8,<10", "ruff>=0.11,<1", "httpx>=0.28,<1", "anyio>=4,<5"]
+
+[project.scripts]
+qscope = "qscope.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["qscope*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 96
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]

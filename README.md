@@ -1,0 +1,109 @@
+# QScope
+
+Step through an ideal quantum circuit and find where two versions first differ. The React workspace, command-line debugger and Python library use the same simulation engine through FastAPI or direct Python calls.
+
+## Open the React debugger
+
+Open [QScope](http://127.0.0.1:5173/) when both local services are running. To start them again, use two PowerShell terminals from the project root. For a fresh checkout, install the Python package as described below and run `npm.cmd ci` once inside `frontend`. Local verification used Node.js 26.13.1.
+
+**Terminal 1 · FastAPI**
+
+~~~powershell
+.\.venv\Scripts\python.exe -m uvicorn qscope.main:app --host 127.0.0.1 --port 8000
+~~~
+
+**Terminal 2 · React and Vite**
+
+~~~powershell
+Set-Location frontend
+npm.cmd run dev -- --port 5173 --strictPort
+~~~
+
+The debugger opens at the Z gate on line 7. Inspect `|11⟩` at step 3, select step 5 to see the effect on probabilities, then replace `z q[0];` with `id q[0];` and press **Run**. Both difference markers should disappear. The [React walkthrough](docs/frontend-walkthrough.md) follows this example from the editor through FastAPI and back. The editor keeps changes in memory. Copy any code you need before switching examples or reloading.
+
+## Try the hidden phase flip
+
+After installation, run this command in PowerShell from the repository root.
+
+~~~powershell
+.\.venv\Scripts\python.exe -m qscope examples/phase_error.qasm --reference examples/reference.qasm -i
+~~~
+
+Enter `s` for the first state difference, `p` for the first probability difference, `n` or `b` to step, an index to jump, and `q` to exit. Press Enter after each command.
+
+At step 3 a Z flips the sign of the amplitude of |11⟩. Both circuits still assign 50% to 00 and 50% to 11. Two Hadamards later the output distributions have no outcomes in common. Follow the [worked example and source walkthrough](docs/engine-walkthrough.md) to see why.
+
+Other examples
+
+~~~powershell
+.\.venv\Scripts\python.exe -m qscope examples/ghz.qasm
+.\.venv\Scripts\python.exe -m qscope examples/reversed_cnot.qasm --reference examples/bell.qasm --step 2
+~~~
+
+## Local HTTP API
+
+From the project root, start the server in PowerShell. Skip this command if the service is already running.
+
+~~~powershell
+.\.venv\Scripts\python.exe -m uvicorn qscope.main:app --host 127.0.0.1 --port 8000
+~~~
+
+Open [interactive docs](http://127.0.0.1:8000/docs), expand **POST /api/trace** and execute the prefilled example. Expect `firstStateStep` 3 and `firstProbabilityStep` 5. Use [health](http://127.0.0.1:8000/api/health) to check the server. Press Ctrl+C in the serving terminal to stop a foreground run.
+
+For a trace from your own files, use the [API walkthrough](docs/api-walkthrough.md). It explains the JSON fields, error handling and browser integration. This server is for local development. Keep it on loopback.
+
+## Fresh installation
+
+Use Python 3.12 or later with compatible Qiskit and NumPy wheels. The local test environment uses Python 3.15.2 on Windows. From the repo root on a new machine, create a virtual environment and install the editable Python package.
+
+~~~powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e "./backend[dev]"
+~~~
+
+For the tested Windows Python 3.15 dependency versions, add `-c backend/constraints-win-py315.txt` to the pip command. On Linux or macOS use `.venv/bin/python` in place of the Windows executable. The installer also exposes a `qscope` command inside the environment.
+
+## Python API
+
+~~~python
+from qiskit import QuantumCircuit
+from qscope import trace_circuit
+
+pair = QuantumCircuit(2)
+pair.h(0)
+pair.cx(0, 1)
+trace = trace_circuit(pair)
+print(trace.snapshots[2].probabilities)
+~~~
+
+Use `trace_qasm(text)` to load source with line numbers and `compare_traces(reference, working)` for a comparison. Each trace starts with the input at step 0. Qubit 0 is the rightmost bit. The comparison assumes equal qubit counts and one-to-one gate alignment. A match for one input cannot establish full circuit equivalence.
+
+## Supported inputs
+
+- Ideal unitary circuits with 1–6 qubits and at most 60 gates. Input starts in the all-zero state.
+- Python accepts bound Qiskit circuits. The text loader accepts a restricted OpenQASM 2 subset up to 16 KiB, using the three header lines in [bell.qasm](examples/bell.qasm), one indexed gate per line, and optional `//` comments.
+- Supported gates are `id h x y z s t rx ry rz cx cz swap`. Angles in text may be decimals or simple multiples of pi such as `-3*pi/4`.
+- Inspect pre-measurement probabilities. Measurements, resets, barriers, custom gates, arbitrary includes, dynamic control, noise and hardware execution are outside this milestone.
+
+## Development
+
+~~~powershell
+.\.venv\Scripts\python.exe -m pytest -q backend
+.\.venv\Scripts\python.exe -m ruff check backend benchmarks
+.\.venv\Scripts\python.exe -m ruff format --check backend benchmarks
+.\.venv\Scripts\python.exe benchmarks/compare.py
+~~~
+
+| Location | Purpose |
+|---|---|
+| [engine](backend/qscope/engine) | Snapshot simulation, relative phase, comparison and input validation |
+| [main.py](backend/qscope/main.py) | FastAPI application and request validation handler |
+| [api](backend/qscope/api) | HTTP routes, request models and response serialization |
+| [cli.py](backend/qscope/cli.py) | Command-line display and navigation |
+| [tests](backend/tests) | Analytical cases, generated circuits, input checks and interactive tests |
+| [examples](examples) | Five editable circuits |
+| [benchmarks](benchmarks) | Warm simulation and comparison timings |
+| [frontend](frontend) | React debugger, TypeScript API client, Vite settings and browser-side tests |
+| [React walkthrough](docs/frontend-walkthrough.md) | Follow a phase error through the UI and reproduce the tests |
+| [Design review](design-qa.md) | Visual comparisons and interaction checks |
+| [MVP plan](docs/mvp-plan.md) | Original roadmap and acceptance criteria |
