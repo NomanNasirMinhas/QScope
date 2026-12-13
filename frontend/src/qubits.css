@@ -1,0 +1,504 @@
+/* Match the debugger's existing cobalt selection and orange comparison palette. */
+.circuit .section-title {
+  justify-content: flex-start;
+  gap: 0.95rem;
+}
+.circuit .controls {
+  margin-left: auto;
+}
+.view-switch,
+.wire-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.12rem;
+  font-size: 0.87rem;
+}
+.view-switch {
+  border: 1px solid #bdc7dd;
+  border-radius: 0.38rem;
+  padding: 0.14rem;
+}
+.view-switch button,
+.wire-picker button {
+  color: var(--muted);
+  min-height: 1.68rem;
+  padding: 0.22rem 0.57rem;
+  font-weight: 560;
+}
+.view-switch svg.tabler-icon {
+  width: 1.06rem;
+  height: 1.06rem;
+}
+.view-switch button[aria-pressed='true'],
+.wire-label button[aria-pressed='true'] {
+  color: var(--blue);
+  background: var(--pale);
+  font-weight: 680;
+}
+.wire-label {
+  padding-right: 1.45rem;
+}
+.wire-label button {
+  padding: 0.15rem 0.4rem;
+  font: inherit;
+}
+.wire-picker {
+  gap: 0.28rem;
+  font-size: 0.96rem;
+}
+.wire-picker button {
+  border: 1px solid #bcc4d6;
+  color: #171e34;
+  padding: 0.25rem 0.52rem;
+  font-variant-numeric: tabular-nums;
+}
+.wire-picker button[aria-pressed='true'] {
+  color: white;
+  background: var(--blue);
+  border-color: var(--blue);
+}
+.qubit-inspector {
+  grid-row: 2/-1;
+  padding: 0.72rem 0.1rem 0.75rem 0;
+  overflow: auto;
+}
+.qubit-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.9rem;
+}
+.run-picker {
+  margin-left: auto;
+}
+.qubit-status {
+  display: flex;
+  align-items: center;
+  gap: 0.64rem;
+  margin: 0.56rem 0 0.2rem;
+  font-size: 0.87rem;
+  color: var(--muted);
+  line-height: 1.4;
+}
+.qubit-status strong {
+  display: inline-flex;
+  gap: 0.28rem;
+  align-items: center;
+  color: #143dad;
+  background: #eaf1ff;
+  font-weight: 630;
+  padding: 0.14rem 0.4rem;
+  border-radius: 0.24rem;
+  white-space: nowrap;
+}
+.qubit-status strong.entangled {
+  color: #ae3107;
+  background: var(--warm);
+}
+.qubit-status svg.tabler-icon {
+  width: 1rem;
+  height: 1rem;
+}
+.qubit-inspector .warning {
+  font-size: 0.88rem;
+  margin-top: 0.25rem;
+}
+.qubit-detail {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  min-height: 15.55rem;
+  grid-template-columns: 45% minmax(0, 1fr);
+  align-items: stretch;
+  margin: 0.65rem 0 0.95rem;
+  flex: 1 0 15.55rem;
+}
+.globe,
+.bloch {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.globe {
+  padding-right: 1.05rem;
+  border-right: 1px solid #ced4e2;
+}
+.bloch {
+  position: relative;
+  flex: 1;
+}
+.sphere {
+  flex: 1;
+  height: 0;
+  width: 100%;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  border-radius: 0.3rem;
+}
+.sphere:active {
+  cursor: grabbing;
+}
+.sphere-axis line {
+  stroke: #536889;
+  stroke-width: 1.15;
+}
+.sphere-axis text {
+  fill: #162952;
+  text-anchor: middle;
+  dominant-baseline: central;
+  font:
+    600 15px 'Inter Variable',
+    system-ui,
+    sans-serif;
+}
+.orbit-controls {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.78rem;
+  color: var(--muted);
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  pointer-events: none;
+}
+.orbit-controls button {
+  padding: 0.22rem 0.24rem;
+  color: var(--blue);
+  pointer-events: auto;
+  gap: 0.2rem;
+}
+.orbit-controls svg.tabler-icon {
+  width: 0.96rem;
+  height: 0.96rem;
+}
+.coordinates {
+  display: flex;
+  justify-content: space-evenly;
+  align-items: center;
+  gap: 0.35rem;
+  font: 0.84rem var(--mono);
+  margin-top: 0.65rem;
+  color: #1a243d;
+}
+.coordinates b {
+  font:
+    650 0.84rem 'Inter Variable',
+    sans-serif;
+  color: var(--blue);
+}
+.density {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  min-width: 0;
+  padding: 0 0.36rem 0 1.28rem;
+  gap: 0.65rem;
+  container-type: inline-size;
+}
+.density h3 span {
+  color: var(--blue);
+  font-weight: 530;
+  margin-left: 0.22rem;
+}
+.density h3 sub {
+  font-size: 0.67em;
+}
+.matrix {
+  position: relative;
+  display: grid;
+  gap: 1.1rem;
+  padding: 0.85rem 0.43rem;
+  color: #142244;
+  font: min(1.04rem, 4.7cqw) var(--mono);
+}
+.matrix::before,
+.matrix::after {
+  content: '';
+  position: absolute;
+  height: 100%;
+  width: 0.52rem;
+  top: 0;
+  border: 2px solid #536789;
+  border-radius: 1px;
+}
+.matrix::before {
+  left: 0;
+  border-right: none;
+}
+.matrix::after {
+  right: 0;
+  border-left: none;
+}
+.matrix [role='row'] {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  text-align: center;
+}
+.matrix [role='cell'] {
+  white-space: nowrap;
+}
+.matrix [role='row']:first-child [role='cell']:last-child,
+.matrix [role='row']:last-child [role='cell']:first-child {
+  color: #133da2;
+}
+.qubit-probability {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  font-size: 0.88rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.qubit-probability b {
+  font-weight: 610;
+  color: #10182d;
+}
+.qubit-probability > div {
+  flex: 1;
+  background: #b1c9ff;
+  height: 0.48rem;
+  border-radius: 1rem;
+  overflow: hidden;
+}
+.qubit-probability > div > div {
+  background: var(--blue);
+  height: 100%;
+}
+.qubit-metrics {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-top: 1px solid #ced4e2;
+  padding-top: 0.72rem;
+  margin: 0;
+}
+.qubit-metrics dt {
+  font-size: 0.87rem;
+  font-weight: 520;
+  color: var(--muted);
+}
+.qubit-metrics dd {
+  margin: 0.18rem 0 0;
+  font-weight: 680;
+  letter-spacing: -0.035em;
+  font-size: 1.46rem;
+  font-variant-numeric: tabular-nums;
+}
+.qubit-metrics > div + div {
+  border-left: 1px solid #ced4e2;
+  padding-left: 1.22rem;
+}
+.entropy-history {
+  border-top: 1px solid var(--line);
+  padding-top: 0.48rem;
+  flex: none;
+}
+.entropy-history strong {
+  font-weight: 650;
+  color: var(--blue);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.97rem;
+}
+.entropy-chart {
+  display: flex;
+  gap: 0.65rem;
+  font-size: 0.82rem;
+  color: var(--muted);
+  margin-top: 0.24rem;
+}
+.entropy-scale {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 3.82rem;
+  padding-left: 0.22rem;
+  font-size: 0.78rem;
+}
+.entropy-scroll {
+  flex: 1;
+  overflow-x: auto;
+  min-width: 0;
+  scrollbar-width: thin;
+}
+.entropy-steps {
+  display: flex;
+  position: relative;
+}
+.entropy-steps button {
+  display: flex;
+  flex: 1 0 0;
+  align-items: stretch;
+  flex-direction: column;
+  gap: 0.64rem;
+  padding: 0.48rem 0 0.28rem;
+  border-radius: 0.18rem;
+  white-space: nowrap;
+  min-width: 0;
+  font-size: 0.8rem;
+  line-height: 1.25;
+}
+.entropy-steps button[aria-current] {
+  background: var(--pale);
+  color: var(--blue);
+  font-weight: 670;
+}
+.entropy-point {
+  height: 2.86rem;
+  flex: none;
+  position: relative;
+  background:
+    linear-gradient(#d6def1, #d6def1) top/100% 1px no-repeat,
+    linear-gradient(#d6def1, #d6def1) bottom/100% 1px no-repeat;
+}
+.entropy-point svg {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 1;
+}
+.entropy-point span {
+  position: absolute;
+  left: 50%;
+  transform: translate(-50%, 50%);
+  border: 2px solid var(--blue);
+  background: white;
+  width: 0.61rem;
+  height: 0.61rem;
+  border-radius: 50%;
+  z-index: 2;
+}
+.entropy-steps button[aria-current] .entropy-point span {
+  width: 0.81rem;
+  height: 0.81rem;
+  background: var(--blue);
+  border-color: white;
+  box-shadow: 0 0 0 1px var(--blue);
+}
+@media (min-width: 821px) {
+  main:has(.qubit-inspector) {
+    grid-template-rows: 30.5% minmax(0, 1fr);
+  }
+  .qubit-inspector {
+    padding: 0.6rem 0.1rem 0.52rem 0;
+  }
+  .qubit-detail {
+    margin: 0.45rem 0 0.7rem;
+  }
+  .qubit-status {
+    margin: 0.39rem 0 0.05rem;
+  }
+}
+@media (max-width: 1040px) {
+  .view-switch button {
+    padding: 0.21rem 0.39rem;
+  }
+  .circuit .section-title,
+  .circuit .controls {
+    gap: 0.6rem;
+  }
+  .qubit-heading {
+    gap: 0.5rem;
+  }
+  .globe {
+    padding-right: 0.7rem;
+  }
+  .coordinates span {
+    display: grid;
+    gap: 0.15rem;
+    text-align: center;
+  }
+  .orbit-controls span {
+    font-size: 0.72rem;
+  }
+  .density {
+    padding-left: 0.9rem;
+  }
+  .coordinates {
+    font-size: 0.77rem;
+  }
+  .wire-label {
+    padding-right: 1rem;
+  }
+}
+@media (max-width: 820px) {
+  .qubit-inspector {
+    overflow: visible;
+  }
+  .qubit-detail {
+    flex-basis: 21rem;
+    height: 21rem;
+  }
+  .wire-picker button,
+  .view-switch button {
+    min-height: 2rem;
+  }
+  .coordinates {
+    font-size: 0.85rem;
+  }
+}
+@media (max-width: 600px) {
+  .circuit {
+    height: 20.2rem;
+  }
+  .circuit .section-title {
+    flex-wrap: wrap;
+  }
+  .circuit .view-switch {
+    order: 3;
+    width: 100%;
+  }
+  .circuit .view-switch button {
+    flex: 1;
+  }
+  .wire-label {
+    padding-right: 0.3rem;
+  }
+  .qubit-heading {
+    justify-content: space-between;
+  }
+  .run-picker {
+    margin: 0;
+    width: 100%;
+  }
+  .run-picker button {
+    flex: 1;
+  }
+  .qubit-status {
+    align-items: flex-start;
+  }
+  .qubit-detail {
+    display: flex;
+    flex-direction: column;
+    flex-basis: auto;
+    gap: 1.24rem;
+    height: auto;
+  }
+  .globe {
+    padding-right: 0;
+    border-right: 0;
+    height: 21.5rem;
+  }
+  .density {
+    border-top: 1px solid #ced4e2;
+    padding: 0.88rem 0.25rem 0;
+    gap: 1.05rem;
+  }
+  .qubit-metrics {
+    padding-top: 0.85rem;
+  }
+  .qubit-inspector .section-title {
+    gap: 0.25rem;
+  }
+  .entropy-history h3 {
+    font-size: 1.02rem;
+  }
+  .entropy-history strong {
+    font-size: 0.88rem;
+  }
+}

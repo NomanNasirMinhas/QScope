@@ -45,3 +45,15 @@ No unresolved decisions block local use. The desktop image defines the visual ta
 ## Follow-up Polish
 
 The highest-value future review is a short usability session. Ask a person familiar with basic gates to find the first phase difference, explain why probabilities agree there and fix the program. Record where they hesitate before adjusting the layout. A second useful check is keyboard and screen-reader navigation on a six-qubit, 60-gate circuit.
+
+## Single-qubit inspector review
+
+The [qubit tour](http://127.0.0.1:5173/#qubit-tour) uses the same circuit, editor and history. Verified the following in the local browser.
+
+- A 1280 × 720 desktop capture initially hid the bottom of the entropy chart. Giving the sphere a bounded grid row and reducing the circuit height in qubit mode resolved the issue. The repeated capture showed the whole inspector and chart in a 472 px tall panel, without a vertical scrollbar.
+- Verified a narrow desktop at 861 × 768, a tablet at 768 × 1024 and a phone at 390 × 844. The phone layout stacks the sphere and matrix. The document stayed within the available width.
+- Drag, keyboard rotation, Home and Reset changed the camera while preserving the state. Switching between the statevector, a wire label and the entropy plot kept the shared step synchronized.
+- At the tour’s third gate the browser showed purity 0.6250, length 0.5000 and entropy 0.8113 bits. The hidden phase example reported matching local states with different joint states. Reversing CX gave a local distance of 0.5000 and different indicators in the two runs.
+- A six-qubit, 60-gate circuit showed the current chart point at the far right and the correct q5 state. Rerunning a single-qubit circuit with that reference pinned selected q0, displayed the alignment warning and kept the single-qubit data accessible.
+
+The updated checks passed with 18 frontend unit tests, 11 live client/API tests, 4 packaging tests and 68 Python tests. The separate Qiskit cross-check covered 420 reductions.

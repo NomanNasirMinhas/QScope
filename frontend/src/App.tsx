@@ -9,12 +9,15 @@ import {
   IconX,
   IconLoader2,
 } from '@tabler/icons-react'
-import { examples, simulate, gateName } from './trace'
+import { examples, qubitTour, simulate, gateName } from './trace'
 import type { Session, Problem, Result } from './trace'
 import { SourceEditor } from './SourceEditor'
 import { Circuit } from './Circuit'
 import { Inspector } from './Inspector'
 
+import { QubitInspector } from './QubitInspector'
+
+const initial = location.hash === '#qubit-tour' ? qubitTour : examples[0]
 type Run = Session & { result: Result }
 const blank: Session = {
   file: { name: 'untitled.qasm', source: 'OPENQASM 2.0;\ninclude "qelib1.inc";\nqreg q[2];\n' },
@@ -22,7 +25,9 @@ const blank: Session = {
 }
 
 export default function App() {
-  const [draft, setDraft] = useState(examples[0])
+  const [draft, setDraft] = useState(initial)
+  const [showQubits, setShowQubits] = useState(initial === qubitTour || location.hash === '#qubits')
+  const [qubit, setQubit] = useState(0)
   const [revision, setRevision] = useState(0)
   const [run, setRun] = useState<Run>()
   const [busy, setBusy] = useState(false)
@@ -47,6 +52,7 @@ export default function App() {
       const data = await simulate(session, controller.signal)
       if (controller.signal.aborted) return
       setRun({ ...session, result: data })
+      setQubit((q) => (q < data.working.numQubits ? q : 0))
       const last = data.working.operations.length
       setStep(Math.min(position ?? data.comparison?.firstStateStep ?? last, last))
     } catch (reason) {
@@ -66,7 +72,7 @@ export default function App() {
     }
   }
   useEffect(() => {
-    void execute(examples[0])
+    void execute(initial)
     return () => request.current?.abort()
   }, [])
 
@@ -79,6 +85,8 @@ export default function App() {
   function open(session: Session) {
     if (stale && !window.confirm('Discard your unrun changes?')) return
     setDraft(session)
+    setQubit(0)
+    if (session === qubitTour) setShowQubits(true)
     setRevision((r) => r + 1)
     setRun(undefined)
     setStep(0)
@@ -255,8 +263,29 @@ export default function App() {
         <main aria-busy={busy}>
           {run ? (
             <>
-              <Circuit trace={run.result.working} step={step} move={move} />
-              <Inspector key={revision} run={run} step={step} />
+              <Circuit
+                trace={run.result.working}
+                step={step}
+                move={move}
+                selected={showQubits ? qubit : null}
+                showQubits={setShowQubits}
+                inspect={(q) => {
+                  setQubit(q)
+                  setShowQubits(true)
+                }}
+              />
+              {showQubits ? (
+                <QubitInspector
+                  key={revision}
+                  result={run.result}
+                  step={step}
+                  move={move}
+                  qubit={qubit}
+                  select={setQubit}
+                />
+              ) : (
+                <Inspector key={revision} run={run} step={step} />
+              )}
             </>
           ) : (
             <section className="empty">

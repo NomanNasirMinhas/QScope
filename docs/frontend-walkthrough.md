@@ -47,7 +47,7 @@ Paths below start at `frontend/src` unless indicated otherwise.
 
 ### 1. The editor reports a draft
 
-`main.tsx` mounts React and imports the bundled fonts and `styles.css`. `App.tsx` initializes the draft from the first example. `trace.ts` loads the project’s five QASM fixtures as text through Vite. The introductory example uses a shorter comment to fit the editor while retaining the same line numbers.
+`main.tsx` mounts React and imports the bundled fonts and `styles.css`. `App.tsx` initializes the draft from the first example. `trace.ts` loads the project’s six QASM fixtures as text through Vite. The introductory example uses a shorter comment to fit the editor while retaining the same line numbers.
 
 `SourceEditor.tsx` wraps CodeMirror. Its editor instance handles text selection, undo, line numbers and token colors. A document change sends the new source to React. A separate CodeMirror state effect updates the highlighted line when the selected gate changes. Only loading another file recreates the editor. Stepping leaves the undo history and caret intact.
 
@@ -131,6 +131,10 @@ The CSS grid keeps the editor and history together on desktop. On tablets they s
 1. Replace the Z with `s q[0];`. At step 3, `|11⟩` has amplitude `+0.7071i` and relative phase shift `0.500π`. Its probability is still 50%. Compare the real and imaginary bars.
 2. Open `bell.qasm` and choose **Pin as reference**. Reverse the operands in the controlled X to `cx q[1],q[0];`. Run again. At step 2, q1 is still zero when used as the control. The operation leaves the state unchanged from step 1, and both difference markers appear together.
 
+## Inspect the same step on one wire
+
+Select the **Qubits** view or a wire label. The [single-qubit walkthrough](qubit-inspector.md) shows how the inspector derives a Bloch vector, a density matrix and an entanglement history from the same trace.
+
 ## Controls and scope
 
 - **Ctrl+Enter** or **Cmd+Enter** runs the current draft. Outside the editor and form controls, use Left and Right to step and Home and End to jump to the ends.
@@ -144,8 +148,8 @@ From the project root, run `.\.venv\Scripts\python.exe -m pytest -q backend`. Fr
 
 | Command | Coverage |
 | --- | --- |
-| `npm.cmd test` | Six unit tests for phase alignment, disjoint outcomes, complex amplitudes, bit ordering and formatting |
-| `npm.cmd run test:live` | Eight integration tests in `tests/live-api.test.ts` using the real TypeScript client, Vite proxy and FastAPI service |
+| `npm.cmd test` | 18 unit tests for phase alignment, qubit reductions, entropy, bit ordering and formatting |
+| `npm.cmd run test:live` | 11 integration tests in `tests/live-api.test.ts` using the real TypeScript client, Vite proxy and FastAPI service |
 | `npm.cmd run build` | Strict TypeScript checks and the Vite production build |
 | `npm.cmd run test:sites` | Four static routing and packaging checks after building |
 

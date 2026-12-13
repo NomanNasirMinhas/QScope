@@ -13,11 +13,15 @@ npm.cmd run dev -- --port 5173 --strictPort
 
 Vite serves the debugger on [localhost](http://127.0.0.1:5173/) and forwards requests under `/api` to `http://127.0.0.1:8000`. Set `QSCOPE_API` before starting Vite to change the backend origin. Keep the sibling `examples` directory in place for development and builds. Vite imports the circuits as text.
 
+## Single-qubit inspector
+
+Select a wire or use **Qubits** to inspect the current step. The [qubit tour](http://127.0.0.1:5173/#qubit-tour) loads a reversible entangling circuit. See the [code and math walkthrough](../docs/qubit-inspector.md) for the numerical methods and validation.
+
 ## Checks
 
 | Command | What it verifies |
 | --- | --- |
-| `npm.cmd test` | Amplitudes, relative phase, filtering and numeric formatting. Runs offline. |
+| `npm.cmd test` | Amplitudes, relative phase, partial traces, Bloch vectors, entropy and numeric formatting. Runs offline. |
 | `npm.cmd run test:live` | Real requests from the TypeScript client through Vite on port 5173 to FastAPI. Requires both local servers. |
 | `npm.cmd run build` | Strict TypeScript checks, Vite production build and static packaging. |
 | `npm.cmd run test:sites` | Static routing and package contents after a build. |
@@ -26,4 +30,4 @@ The built browser assets in `dist/client` need a server routing `/api` to FastAP
 
 ## State model
 
-`App.tsx` owns the draft, the last successful run and a step index. Snapshot 0 is the input state. Snapshot k follows the operation at array index k − 1. The editor, history, circuit and inspector all read this same step. A pin captures the last successful source. The browser never writes into the project files. Reloading returns to the phase-flip example.
+`App.tsx` owns the draft, the last successful run and a step index. Snapshot 0 is the input state. Snapshot k follows the operation at array index k − 1. The editor, history, circuit and inspector all read this same step. A pin captures the last successful source. The browser never writes into the project files. Reloading restores the example specified by the URL, with the phase flip as the default.

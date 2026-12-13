@@ -1,3 +1,4 @@
+import tour from '../../examples/qubit_tour.qasm?raw'
 import bell from '../../examples/bell.qasm?raw'
 import ghz from '../../examples/ghz.qasm?raw'
 import flip from '../../examples/phase_error.qasm?raw'
@@ -31,12 +32,14 @@ function file(name: string, source: string): FileData {
 }
 const pinned = file('reference', reference)
 const pair = file('bell', bell)
+export const qubitTour: Session = { file: file('qubit_tour', tour), reference: null }
 export const examples: Session[] = [
   { file: file('phase_error', flip.replace(/\/\/.*/, '// Hidden phase flip')), reference: pinned },
   { file: pair, reference: null },
   { file: file('ghz', ghz), reference: null },
   { file: file('reversed_cnot', reversed), reference: pair },
   { file: pinned, reference: null },
+  qubitTour,
 ]
 
 export async function simulate(session: Session, signal: AbortSignal): Promise<Result> {

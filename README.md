@@ -21,6 +21,16 @@ npm.cmd run dev -- --port 5173 --strictPort
 
 The debugger opens at the Z gate on line 7. Inspect `|11⟩` at step 3, select step 5 to see the effect on probabilities, then replace `z q[0];` with `id q[0];` and press **Run**. Both difference markers should disappear. The [React walkthrough](docs/frontend-walkthrough.md) follows this example from the editor through FastAPI and back. The editor keeps changes in memory. Copy any code you need before switching examples or reloading.
 
+## Inspect one qubit
+
+Choose **Qubits** above the circuit or select any wire label. [Open the interactive qubit tour](http://127.0.0.1:5173/#qubit-tour) and select steps 2, 3 and 4 on the entropy chart. Watch q0 move from the surface of the Bloch sphere into its interior and back. The probability of zero stays at 75% throughout these steps.
+
+- Drag the sphere to rotate the view or focus it and use the arrow keys. Home resets the camera.
+- Inspect the 2×2 reduced density matrix, Bloch coordinates, purity and entanglement entropy. Switch between **Reference** and **Working** on aligned runs.
+- The indicator describes one qubit versus the rest of a pure register. It cannot identify which pairs in a multi-qubit circuit are entangled.
+
+The [single-qubit walkthrough](docs/qubit-inspector.md) explains the partial trace, the demonstration circuit and the independent numerical check. With Node capable of running TypeScript directly, run `.\.venv\Scripts\python.exe benchmarks/validate_qubits.py` to compare the browser math with Qiskit on 420 reduced states.
+
 ## Try the hidden phase flip
 
 After installation, run this command in PowerShell from the repository root.
@@ -101,8 +111,8 @@ Use `trace_qasm(text)` to load source with line numbers and `compare_traces(refe
 | [api](backend/qscope/api) | HTTP routes, request models and response serialization |
 | [cli.py](backend/qscope/cli.py) | Command-line display and navigation |
 | [tests](backend/tests) | Analytical cases, generated circuits, input checks and interactive tests |
-| [examples](examples) | Five editable circuits |
-| [benchmarks](benchmarks) | Warm simulation and comparison timings |
+| [examples](examples) | Six editable circuits |
+| [benchmarks](benchmarks) | Simulation timings and an independent Qiskit check of the inspector |
 | [frontend](frontend) | React debugger, TypeScript API client, Vite settings and browser-side tests |
 | [React walkthrough](docs/frontend-walkthrough.md) | Follow a phase error through the UI and reproduce the tests |
 | [Design review](design-qa.md) | Visual comparisons and interaction checks |

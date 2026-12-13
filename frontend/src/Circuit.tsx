@@ -1,6 +1,8 @@
 import { useLayoutEffect, useRef } from 'react'
 import {
   IconChevronLeft,
+  IconSphere,
+  IconChartBar,
   IconChevronRight,
   IconCirclePlus,
   IconPointFilled,
@@ -8,9 +10,16 @@ import {
 } from '@tabler/icons-react'
 import { gateName, type Trace } from './trace'
 
-type Props = { trace: Trace; step: number; move: (n: number) => void }
+type Props = {
+  trace: Trace
+  step: number
+  move: (n: number) => void
+  selected: number | null
+  showQubits: (active: boolean) => void
+  inspect: (q: number) => void
+}
 
-export function Circuit({ trace, step, move }: Props) {
+export function Circuit({ trace, step, move, selected, showQubits, inspect }: Props) {
   const chart = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const { operations, numQubits } = trace
@@ -39,7 +48,7 @@ export function Circuit({ trace, step, move }: Props) {
         ctx.fillRect(start, Math.round(gridTop + (i + 0.5) * gap), width - start, 1.7)
       operations.forEach((gate, index) => {
         if (gate.qubits.length < 2) return
-        const column = element.querySelectorAll('button')[index]
+        const column = element.querySelectorAll<HTMLElement>('.operation')[index]
         const [a, b] = gate.qubits
         ctx.fillRect(
           Math.round(column.offsetLeft + column.offsetWidth / 2) - 1,
@@ -76,6 +85,14 @@ export function Circuit({ trace, step, move }: Props) {
     <section className="circuit">
       <div className="section-title">
         <h2>Circuit</h2>
+        <div className="view-switch" role="group" aria-label="Inspector view">
+          <button aria-pressed={selected === null} onClick={() => showQubits(false)}>
+            <IconChartBar /> Statevector
+          </button>
+          <button aria-pressed={selected !== null} onClick={() => showQubits(true)}>
+            <IconSphere /> Qubits
+          </button>
+        </div>
         <div className="controls">
           <button
             className="outline"
@@ -111,7 +128,14 @@ export function Circuit({ trace, step, move }: Props) {
           <div className="labels">
             {Array.from({ length: numQubits }, (_, q) => (
               <div key={q} className="wire-label">
-                q{q}
+                <button
+                  aria-label={'Inspect q' + q}
+                  title={'Inspect q' + q}
+                  aria-pressed={selected === q}
+                  onClick={() => inspect(q)}
+                >
+                  q{q}
+                </button>
               </div>
             ))}
           </div>

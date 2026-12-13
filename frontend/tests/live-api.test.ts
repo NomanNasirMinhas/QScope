@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, expect, test, vi } from 'vitest'
+import { reduceQubit, localDistance } from '../src/qubit'
 import { inspect } from '../src/analysis'
 import { examples, simulate, type Session } from '../src/trace'
 
@@ -32,6 +33,38 @@ test('the default inspector finds the hidden sign change two gates before interf
   expect(rows.filter((row) => row.changed).map((row) => row.index)).toEqual([3])
   expect(rows[3].probability).toBeCloseTo(0.5)
   expect(Math.abs(rows[3].phase!)).toBeCloseTo(Math.PI)
+})
+
+test('the local Bell states agree at the first global phase difference', async () => {
+  const { working, reference, comparison } = await run(flip)
+  expect(comparison!.steps[3].fidelity).toBeCloseTo(0)
+  for (const q of [0, 1]) {
+    const left = reduceQubit(reference!.snapshots[3].amplitudes, q)
+    const right = reduceQubit(working.snapshots[3].amplitudes, q)
+    expect(localDistance(left.vector, right.vector)).toBeCloseTo(0)
+    expect(right.entropy).toBeCloseTo(1)
+  }
+})
+
+test('the qubit tour enters the Bloch ball and returns to a complex pure state', async () => {
+  const { working } = await run(example('qubit_tour.qasm'))
+  const q0 = working.snapshots.map(({ amplitudes }) => reduceQubit(amplitudes, 0))
+  const q1 = working.snapshots.map(({ amplitudes }) => reduceQubit(amplitudes, 1))
+  expect(q0.map((s) => s.entangled)).toEqual([false, false, false, true, false])
+  expect(q0[3].entropy).toBeCloseTo(0.811278, 6)
+  expect(q1[3].entropy).toBeCloseTo(q0[3].entropy, 12)
+  expect(q0[3].vector[2]).toBeCloseTo(0.5)
+  expect(q0[4].vector[0]).toBeCloseTo(Math.sqrt(3 / 8))
+  expect(q0[4].vector[1]).toBeCloseTo(-Math.sqrt(3 / 8))
+  expect(q1[4].vector[2]).toBeCloseTo(1)
+})
+
+test('each GHZ qubit is mixed after the last gate', async () => {
+  const { working } = await run(example('ghz.qasm'))
+  const third = reduceQubit(working.snapshots[2].amplitudes, 2)
+  expect(third.purity).toBeCloseTo(1)
+  for (const q of [0, 1, 2])
+    expect(reduceQubit(working.snapshots[3].amplitudes, q).entropy).toBeCloseTo(1)
 })
 
 test('the identity edit clears both markers and leaves the reference intact', async () => {
