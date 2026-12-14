@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from 'react'
 import {
+  IconFlask,
   IconChevronLeft,
   IconSphere,
   IconChartBar,
@@ -17,6 +18,8 @@ type Props = {
   stops: number[]
   onToggle: (step: number) => void
   selected: number | null
+  measuring: boolean
+  measure: () => void
   showQubits: (active: boolean) => void
   inspect: (q: number) => void
 }
@@ -26,6 +29,8 @@ export function Circuit({
   step,
   move,
   selected,
+  measuring,
+  measure,
   showQubits,
   inspect,
   stops,
@@ -97,11 +102,14 @@ export function Circuit({
       <div className="section-title">
         <h2>Circuit</h2>
         <div className="view-switch" role="group" aria-label="Inspector view">
-          <button aria-pressed={selected === null} onClick={() => showQubits(false)}>
+          <button aria-pressed={selected === null && !measuring} onClick={() => showQubits(false)}>
             <IconChartBar /> Statevector
           </button>
           <button aria-pressed={selected !== null} onClick={() => showQubits(true)}>
             <IconSphere /> Qubits
+          </button>
+          <button aria-pressed={measuring} onClick={measure}>
+            <IconFlask /> Measure
           </button>
         </div>
         <div className="controls">

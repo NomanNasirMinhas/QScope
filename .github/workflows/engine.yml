@@ -23,6 +23,7 @@ jobs:
         working-directory: frontend
       - run: npm test
         working-directory: frontend
+      - run: node --test integrations/vscode/test.cjs
       - run: python benchmarks/validate_qubits.py
       - run: npm run build
         working-directory: frontend
@@ -39,3 +40,4 @@ jobs:
           trap 'kill "$api" "$web" 2>/dev/null || true' EXIT
           curl -fsS --retry 15 --retry-delay 1 --retry-all-errors http://127.0.0.1:5173/api/health
           npm --prefix frontend run test:live
+          node --test integrations/vscode/live.cjs

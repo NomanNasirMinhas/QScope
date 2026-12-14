@@ -1,8 +1,10 @@
+import { measure, readSettings, type Settings } from './experiment'
 import { simulate, type FileData, type Result, type Session } from './trace'
 import { isProgress, type Progress } from './guides'
 
 export type ViewSettings = {
-  inspector: 'statevector' | 'qubits'
+  inspector: 'statevector' | 'qubits' | 'measure'
+  experiment?: Settings
   qubit: number
   basis: number | null
   changedOnly: boolean
@@ -59,7 +61,7 @@ export function encodeSession({ session, step, breakpoints, view, guide }: Check
     JSON.stringify(
       {
         format: 'qscope-session',
-        version: 1,
+        version: view.experiment ? 2 : 1,
         working: source(session.file),
         reference: session.reference ? source(session.reference) : null,
         step,
@@ -83,8 +85,8 @@ export function decodeSession(text: string): Checkpoint {
   }
   if (!object(value) || value.format !== 'qscope-session')
     throw new Error('Expected a QScope session file.')
-  if (value.version !== 1)
-    throw new Error('Unsupported session version. This build reads version 1.')
+  if (value.version !== 1 && value.version !== 2)
+    throw new Error('Unsupported session version. This build reads versions 1 and 2.')
   const session = {
     file: source(value.working),
     reference: value.reference === null ? null : source(value.reference),
@@ -100,7 +102,9 @@ export function decodeSession(text: string): Checkpoint {
   const v = value.view
   if (
     !object(v) ||
-    (v.inspector !== 'statevector' && v.inspector !== 'qubits') ||
+    (v.inspector !== 'statevector' &&
+      v.inspector !== 'qubits' &&
+      !(value.version === 2 && v.inspector === 'measure')) ||
     typeof v.changedOnly !== 'boolean' ||
     typeof v.showReference !== 'boolean'
   )
@@ -112,6 +116,8 @@ export function decodeSession(text: string): Checkpoint {
     changedOnly: v.changedOnly,
     showReference: v.showReference,
   }
+  if (value.version === 2) view.experiment = readSettings(v.experiment)
+  else if (v.experiment !== undefined) throw new Error('Measurement settings require version 2.')
   const guide = value.guide ?? null
   if (guide !== null && !isProgress(guide)) throw new Error('Unknown guide or exercise.')
   return { session, step, breakpoints, view, guide: guide && { id: guide.id, task: guide.task } }
@@ -120,8 +126,12 @@ export function decodeSession(text: string): Checkpoint {
 // A regular edit can change the register width or make a comparison unavailable.
 export function fitView(view: ViewSettings, result: Result): ViewSettings {
   const width = result.working.numQubits
+  const settings = view.experiment
   return {
     ...view,
+    ...(settings && settings.wire !== null && settings.wire >= width
+      ? { experiment: { ...settings, wire: null } }
+      : {}),
     qubit: view.qubit < width ? view.qubit : 0,
     basis: view.basis !== null && view.basis < 2 ** width ? view.basis : null,
     changedOnly: !!result.comparison && view.changedOnly,
@@ -134,6 +144,8 @@ export function validateReplay(saved: Checkpoint, result: Result) {
   if (saved.step > last || saved.breakpoints.some((k) => k > last))
     throw new Error('A saved step or breakpoint lies beyond the circuit’s last gate.')
   const fitted = fitView(saved.view, result)
+  if (saved.view.experiment?.wire !== fitted.experiment?.wire)
+    throw new Error('The measurement wire is outside this register.')
   if (saved.view.basis !== fitted.basis || saved.view.qubit !== fitted.qubit)
     throw new Error('The saved qubit or basis state is outside this register.')
   if (
@@ -148,5 +160,11 @@ export async function replay(text: string, signal: AbortSignal) {
   const result = await simulate(saved.session, signal)
   signal.throwIfAborted()
   validateReplay(saved, result)
+  const settings = saved.view.experiment
+  if (settings && saved.view.inspector === 'measure') {
+    const data = await measure(saved.session.file.source, settings, signal)
+    signal.throwIfAborted()
+    result.replayed = { settings, data }
+  }
   return { saved, result }
 }

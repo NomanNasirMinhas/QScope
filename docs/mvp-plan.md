@@ -1,5 +1,7 @@
 # QScope · MVP build plan
 
+This is the original plan. See [release checks](release-checks.md) for implementation status, measurements and the pending participant pilot. The [experiment guide](experiments.md) covers the later measurement and integration work.
+
 **Proposed release 0.1 · A browser debugger for small, ideal quantum circuits**
 
 **User story** — I changed a circuit and the output surprised me. I want to find the first gate where the simulated state differs from a trusted version, understand what changed, and verify my fix.

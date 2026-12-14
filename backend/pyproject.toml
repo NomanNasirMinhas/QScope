@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "qscope-debugger"
-version = "0.1.0.dev0"
+version = "0.1.0"
 description = "Step through ideal quantum circuits and compare their statevectors."
 requires-python = ">=3.12"
 dependencies = [

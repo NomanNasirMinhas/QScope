@@ -3,6 +3,7 @@
 from pydantic import BaseModel, ConfigDict, Field
 from pydantic.alias_generators import to_camel
 
+from ..engine.experiment import Channel, Mode
 from ..engine.simulator import Gate, Trace
 
 # Give the interactive docs a runnable example without reading files at startup.
@@ -93,3 +94,25 @@ class TraceResponse(Output):
     comparison_issue: Problem | None = Field(
         default=None, description="Present only when the two valid circuits cannot be aligned."
     )
+
+
+class ExperimentRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True, allow_inf_nan=False)
+    source: str
+    mode: Mode = "ensemble"
+    channel: Channel = "bit"
+    probability: float = Field(default=0, ge=0, le=1)
+    shots: int = Field(default=1024, ge=1, le=100_000)
+    seed: int = Field(default=42, ge=0, le=2**32 - 1)
+    wire: int | None = Field(default=None, ge=0, le=5)
+
+
+class ProbeData(Output):
+    probabilities: list[float]
+    counts: list[int]
+    purity: float
+    outcome: str
+    outcome_probability: float
+    post_probabilities: list[float]
+    post_purity: float
+    errors: list[str]

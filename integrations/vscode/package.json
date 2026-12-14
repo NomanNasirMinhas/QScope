@@ -1,0 +1,42 @@
+{
+  "name": "qscope-debugger",
+  "displayName": "QScope Circuit Inspector",
+  "version": "0.1.0",
+  "description": "Trace a small OpenQASM circuit using your local QScope server. Select a step to jump to its source line.",
+  "publisher": "NomanNasirMinhas",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/NomanNasirMinhas/QScope.git"
+  },
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "main": "./extension.cjs",
+  "activationEvents": [
+    "onCommand:qscope.trace"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "qscope.trace",
+        "title": "QScope: Inspect OpenQASM Circuit",
+        "icon": "$(debug-step-over)"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "qscope.trace",
+          "when": "resourceExtname == .qasm",
+          "group": "navigation"
+        }
+      ]
+    }
+  },
+  "scripts": {
+    "test": "node --test test.cjs"
+  }
+}

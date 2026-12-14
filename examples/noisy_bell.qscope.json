@@ -1,0 +1,27 @@
+{
+  "format": "qscope-session",
+  "version": 2,
+  "working": {
+    "name": "bell.qasm",
+    "source": "OPENQASM 2.0;\ninclude \"qelib1.inc\";\nqreg q[2];\nh q[0];\ncx q[0],q[1];"
+  },
+  "reference": null,
+  "step": 2,
+  "breakpoints": [],
+  "view": {
+    "inspector": "measure",
+    "qubit": 0,
+    "basis": null,
+    "showReference": false,
+    "changedOnly": false,
+    "experiment": {
+      "mode": "ensemble",
+      "channel": "bit",
+      "probability": 0.1,
+      "shots": 1024,
+      "seed": 42,
+      "wire": 0
+    }
+  },
+  "guide": null
+}

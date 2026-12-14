@@ -122,7 +122,9 @@ export function SessionDialog({ checkpoint, restore, close }: Props) {
             <p>
               The file includes your source
               {checkpoint.session.reference ? ' and pinned reference' : ''}, breakpoints and
-              inspector settings. Review the code before sharing.
+              inspector settings.{' '}
+              {checkpoint.view.experiment ? 'Measurement settings and seed are included. ' : ''}
+              Review the code before sharing.
             </p>
             <div className="session-actions">
               <button className="run" disabled={pending} onClick={() => void save(false)}>

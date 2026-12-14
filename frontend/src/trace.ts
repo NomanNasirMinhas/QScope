@@ -1,3 +1,4 @@
+import type { Probe, Settings } from './experiment'
 import tour from '../../examples/qubit_tour.qasm?raw'
 import bell from '../../examples/bell.qasm?raw'
 import ghz from '../../examples/ghz.qasm?raw'
@@ -15,6 +16,7 @@ export type Trace = {
 export type Problem = { code: string; field: string; message: string; line: number | null }
 export type Metrics = { fidelity: number; probabilityDistance: number }
 export type Result = {
+  replayed?: { settings: Settings; data: Probe[] }
   working: Trace
   reference: Trace | null
   comparison: {

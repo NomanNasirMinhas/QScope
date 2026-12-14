@@ -19,11 +19,26 @@ import { QubitInspector } from './QubitInspector'
 import { SessionDialog } from './SessionDialog'
 import { GuideBanner } from './GuideBanner'
 import { guides, type Progress } from './guides'
-import { defaultView, fitView, type Checkpoint, type ViewSettings } from './sessionFile'
+import noisyBell from '../../examples/noisy_bell.qscope.json?raw'
+import {
+  decodeSession,
+  defaultView,
+  fitView,
+  type Checkpoint,
+  type ViewSettings,
+} from './sessionFile'
 import './sessions.css'
+import { GateEditor } from './GateEditor'
+import { Measurement } from './Measurement'
+import { defaults } from './experiment'
+import './tools.css'
 
 const tutorial = guides.find((g) => location.hash === '#guide-' + g.id)
-const initial = tutorial?.session ?? (location.hash === '#qubit-tour' ? qubitTour : examples[0])
+const bellExperiment = decodeSession(noisyBell)
+const labDemo = location.hash === '#measure'
+const initial =
+  tutorial?.session ??
+  (labDemo ? bellExperiment.session : location.hash === '#qubit-tour' ? qubitTour : examples[0])
 type Run = Session & { result: Result }
 const blank: Session = {
   file: { name: 'untitled.qasm', source: 'OPENQASM 2.0;\ninclude "qelib1.inc";\nqreg q[2];\n' },
@@ -32,16 +47,23 @@ const blank: Session = {
 
 export default function App() {
   const [draft, setDraft] = useState(initial)
-  const [view, setView] = useState<ViewSettings>({
-    ...defaultView,
-    inspector: initial === qubitTour || location.hash === '#qubits' ? 'qubits' : 'statevector',
-  })
+  const [view, setView] = useState<ViewSettings>(
+    labDemo
+      ? bellExperiment.view
+      : {
+          ...defaultView,
+          inspector:
+            initial === qubitTour || location.hash === '#qubits' ? 'qubits' : 'statevector',
+        },
+  )
   const [guide, setGuide] = useState<Progress | null>(
     tutorial ? { id: tutorial.id, task: 0 } : null,
   )
+  const [editing, setEditing] = useState(false)
   const [sessionOpen, setSessionOpen] = useState(false)
   const loadedSource = useRef(initial.file.source)
   const showQubits = view.inspector === 'qubits'
+  const measuring = view.inspector === 'measure'
   function updateView(change: Partial<ViewSettings>) {
     setView((previous) => ({ ...previous, ...change }))
   }
@@ -142,14 +164,16 @@ export default function App() {
     return true
   }
 
-  function open(session: Session, lesson?: Progress) {
+  function open(session: Session, lesson?: Progress, preset?: ViewSettings) {
     if (!canReplace()) return
     loadedSource.current = session.file.source
     setDraft(session)
-    setView({
-      ...defaultView,
-      inspector: session === qubitTour || (!lesson && showQubits) ? 'qubits' : 'statevector',
-    })
+    setView(
+      preset ?? {
+        ...defaultView,
+        inspector: session === qubitTour || (!lesson && showQubits) ? 'qubits' : 'statevector',
+      },
+    )
     setGuide(lesson ?? null)
     setRevision((r) => r + 1)
     setRun(undefined)
@@ -173,7 +197,7 @@ export default function App() {
 
   useEffect(() => {
     function shortcuts(event: KeyboardEvent) {
-      if (sessionOpen || event.defaultPrevented || event.isComposing) return
+      if (sessionOpen || editing || event.defaultPrevented || event.isComposing) return
       if (!event.ctrlKey && !event.altKey && !event.metaKey) {
         if (event.key === 'F8') {
           event.preventDefault()
@@ -231,6 +255,8 @@ export default function App() {
             onChange={(e) => {
               const value = e.target.value
               if (value.startsWith('guide-')) startGuide(value.slice(6))
+              else if (value === 'measure')
+                open(bellExperiment.session, undefined, bellExperiment.view)
               else open(examples[Number(value)])
             }}
           >
@@ -243,6 +269,9 @@ export default function App() {
                   {g.name}
                 </option>
               ))}
+            </optgroup>
+            <optgroup label="Experiments">
+              <option value="measure">Noisy Bell pair</option>
             </optgroup>
             <optgroup label="Circuits">
               {examples.map(({ file }, index) => (
@@ -266,7 +295,7 @@ export default function App() {
         </button>
         <span className="mode">
           <span aria-hidden="true" />
-          Ideal simulation
+          {measuring ? 'Measurement' : 'Ideal simulation'}
         </span>
         <button
           className="pin outline"
@@ -301,6 +330,20 @@ export default function App() {
           restart={() => startGuide(guide.id)}
         />
       )}
+      {editing && run && (
+        <GateEditor
+          source={draft.file.source}
+          trace={run.result.working}
+          step={step}
+          close={() => setEditing(false)}
+          apply={(source, position) => {
+            const next = { ...draft, file: { ...draft.file, source } }
+            setEditing(false)
+            setDraft(next)
+            void execute(next, position)
+          }}
+        />
+      )}
       {sessionOpen && (
         <SessionDialog
           close={() => setSessionOpen(false)}
@@ -327,6 +370,19 @@ export default function App() {
                   <IconX />
                 </button>
               </div>
+              <button
+                className="edit-gates"
+                aria-haspopup="dialog"
+                title={
+                  stale
+                    ? 'Run your edits before opening the gate editor'
+                    : 'Open visual gate editor'
+                }
+                disabled={!!stale || busy || !run}
+                onClick={() => setEditing(true)}
+              >
+                Edit gates
+              </button>
             </div>
             <SourceEditor
               key={revision}
@@ -374,12 +430,26 @@ export default function App() {
                 stops={stops}
                 onToggle={toggle}
                 selected={showQubits ? view.qubit : null}
+                measuring={measuring}
+                measure={() =>
+                  updateView({ inspector: 'measure', experiment: view.experiment ?? defaults })
+                }
                 showQubits={(active) =>
                   updateView({ inspector: active ? 'qubits' : 'statevector' })
                 }
                 inspect={(q) => updateView({ qubit: q, inspector: 'qubits' })}
               />
-              {showQubits ? (
+              {measuring ? (
+                <Measurement
+                  key={revision}
+                  trace={run.result.working}
+                  source={run.file.source}
+                  step={step}
+                  settings={view.experiment ?? defaults}
+                  replayed={run.result.replayed}
+                  change={(experiment) => updateView({ experiment })}
+                />
+              ) : showQubits ? (
                 <QubitInspector
                   key={revision}
                   result={run.result}

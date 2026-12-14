@@ -1,6 +1,10 @@
 # QScope
 
-Step through an ideal quantum circuit and find where two versions first differ. The React workspace, command-line debugger and Python library use the same simulation engine through FastAPI or direct Python calls.
+Debug small quantum circuits gate by gate. Find the first relative phase error, inspect a qubit’s reduced state, or compare ideal predictions with simulated shots under noise.
+
+[Watch the 76-second walkthrough](docs/qscope-walkthrough.mp4) · [Run the Bell notebook](examples/noisy_bell.ipynb) · [Read the engineering notes](docs/release-checks.md)
+
+![QScope measurement inspector with exact, sampled and conditional probabilities](docs/measurement.jpg)
 
 ## Open the React debugger
 
@@ -20,6 +24,12 @@ npm.cmd run dev -- --port 5173 --strictPort
 ~~~
 
 The debugger opens at the Z gate on line 7. Inspect `|11⟩` at step 3, select step 5 to see the effect on probabilities, then replace `z q[0];` with `id q[0];` and press **Run**. Both difference markers should disappear. The [React walkthrough](docs/frontend-walkthrough.md) follows this example from the editor through FastAPI and back. To keep your work, run the draft successfully and choose **Session → Download** before leaving the page.
+
+## Measure a noisy Bell pair
+
+Open the [measurement demo](http://127.0.0.1:5173/#measure) or choose **Examples → Noisy Bell pair**. With independent 10% X errors after CX, the two wires disagree 18% of the time. Switch between the ensemble and a sampled trajectory, adjust the shot count, inspect the projected state and export a CSV. [Read the mathematical walkthrough](docs/experiments.md) or open the [saved experiment](examples/noisy_bell.qscope.json) via **Session → Open file**.
+
+**Edit gates** opens a palette of 14 operations. Drag them into the sequence, adjust operands and rotation angles, then choose **Apply and run**. A single editor undo restores the previous source.
 
 ## Debug a circuit with a guide
 
@@ -112,10 +122,11 @@ Use `trace_qasm(text)` to load source with line numbers and `compare_traces(refe
 
 ## Supported inputs
 
-- Ideal unitary circuits with 1–6 qubits and at most 60 gates. Input starts in the all-zero state.
+- Circuits with 1–6 qubits and at most 60 gates. Input starts in the all-zero state.
 - Python accepts bound Qiskit circuits. The text loader accepts a restricted OpenQASM 2 subset up to 16 KiB, using the three header lines in [bell.qasm](examples/bell.qasm), one indexed gate per line, and optional `//` comments.
 - Supported gates are `id h x y z s t rx ry rz cx cz swap`. Angles in text may be decimals or simple multiples of pi such as `-3*pi/4`.
-- Inspect pre-measurement probabilities. Measurements, resets, barriers, custom gates, arbitrary includes, dynamic control, noise and hardware execution are outside this milestone.
+- Statevector and Qubits show ideal evolution. Measure adds independent Pauli errors and separate Z-basis measurements of each circuit prefix. The source language excludes measurement instructions, resets, barriers, custom gates, arbitrary includes and dynamic control.
+- The [Python sampler adapter](docs/experiments.md#python-sdk-and-sampler-jobs) can submit a measured circuit to a supplied V2 sampler. The browser never runs hardware jobs.
 
 ## Development
 
@@ -126,6 +137,7 @@ The [GitHub workflow](.github/workflows/engine.yml) runs Python, frontend, produ
 .\.venv\Scripts\python.exe -m ruff check backend benchmarks
 .\.venv\Scripts\python.exe -m ruff format --check backend benchmarks
 .\.venv\Scripts\python.exe benchmarks/compare.py
+.\.venv\Scripts\python.exe benchmarks/experiments.py
 ~~~
 
 | Location | Purpose |
@@ -135,7 +147,8 @@ The [GitHub workflow](.github/workflows/engine.yml) runs Python, frontend, produ
 | [api](backend/qscope/api) | HTTP routes, request models and response serialization |
 | [cli.py](backend/qscope/cli.py) | Command-line display and navigation |
 | [tests](backend/tests) | Analytical cases, generated circuits, input checks and interactive tests |
-| [examples](examples) | Six editable circuits and a replayable phase-flip session |
+| [examples](examples) | Six circuits, two portable sessions and a notebook |
+| [VS Code extension](integrations/vscode) | Inspect a local OpenQASM buffer and jump to a gate |
 | [benchmarks](benchmarks) | Simulation timings and an independent Qiskit check of the inspector |
 | [frontend](frontend) | React debugger, TypeScript API client, Vite settings and browser-side tests |
 | [React walkthrough](docs/frontend-walkthrough.md) | Follow a phase error through the UI and reproduce the tests |

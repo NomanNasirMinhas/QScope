@@ -145,3 +145,36 @@ async def test_maximum_trace_and_independent_followup(client):
     fresh = await client.post("/api/trace", json={"source": HEADER, "reference": None})
     assert fresh.json()["reference"] is None
     assert len(fresh.json()["working"]["snapshots"]) == 1
+
+
+async def test_experiment_replay_and_contract(client):
+    payload = {"source": circuit("bell"), "wire": 0, "shots": 4096, "seed": 7}
+    first = await client.post("/api/experiment", json=payload)
+    assert first.status_code == 200
+    results = first.json()
+    assert results == (await client.post("/api/experiment", json=payload)).json()
+    assert len(results) == 3
+    assert results[-1]["outcomeProbability"] == pytest.approx(0.5)
+    assert sum(results[-1]["counts"]) == 4096
+    assert max(results[-1]["postProbabilities"]) == pytest.approx(1)
+
+
+@pytest.mark.parametrize(
+    "field,bad",
+    [
+        ("shots", True),
+        ("shots", 0),
+        ("probability", 1.001),
+        ("seed", 2**32),
+        ("source", "bad program"),
+        ("wire", 2),
+        ("mode", "live"),
+        ("unknown", "bad"),
+    ],
+)
+async def test_experiment_errors(client, field, bad):
+    response = await client.post(
+        "/api/experiment", json={"source": circuit("bell"), field: bad}
+    )
+    assert response.status_code == 422
+    assert response.json()["error"]["field"] == field

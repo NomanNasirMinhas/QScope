@@ -1,3 +1,6 @@
+import noisyBell from '../../examples/noisy_bell.qscope.json?raw'
+import { defaults, measure } from '../src/experiment'
+import { editProgram, printProgram, parseProgram, instruction, names } from '../src/gateProgram'
 import sample from '../../examples/phase_error.qscope.json?raw'
 import { checkTask, guides } from '../src/guides'
 import {
@@ -18,7 +21,7 @@ import { examples, simulate, type Session } from '../src/trace'
 const http = globalThis.fetch
 beforeAll(() => {
   vi.stubGlobal('fetch', (path: string, init: RequestInit) => {
-    expect(path).toBe('/api/trace')
+    expect(['/api/trace', '/api/experiment']).toContain(path)
     return http(new URL(path, 'http://127.0.0.1:5173'), init)
   })
 })
@@ -219,4 +222,46 @@ test('a small coherent error can still trip the probability marker after a near 
   expect(result.comparison?.firstProbabilityStep).toBe(4)
   const attempt = { result, step: 4, view: defaultView }
   expect(checkTask({ id: 'phase', task: 2 }, session, attempt).passed).toBe(false)
+})
+
+test('measurement reload is deterministic, seeded and sensitive to the probe wire', async () => {
+  const source = example('bell.qasm').file.source
+  const options = { ...defaults, wire: 0, probability: 0.1 }
+  const records = await measure(source, options, AbortSignal.timeout(5000))
+  expect(records).toEqual(await measure(source, options, AbortSignal.timeout(5000)))
+  expect(records[2].probabilities[0]).toBeCloseTo(0.41)
+  expect(records[2].counts.reduce((a, b) => a + b)).toBe(1024)
+  const trajectory = await measure(
+    source,
+    { ...options, mode: 'trajectory', probability: 1 },
+    AbortSignal.timeout(5000),
+  )
+  expect(trajectory[2].errors).toEqual(['X q0', 'X q1'])
+  await expect(measure(source, { ...options, wire: 3 }, AbortSignal.timeout(5000))).rejects.toThrow(
+    'Wire outside',
+  )
+})
+
+test('visual edits round-trip through the QASM parser, including every gate in the palette', async () => {
+  const { working } = await run(flip)
+  const original = parseProgram(flip.file.source, working)
+  const fix = editProgram(original, 2, { kind: 'replace', code: instruction('id', 0, 1, '', 2) })
+  const repaired = await run({ ...flip, file: { ...flip.file, source: printProgram(fix) } })
+  expect(repaired.comparison?.firstStateStep).toBeNull()
+  const all = names.map((name) => instruction(name, 0, 1, '-3*pi/4', 2))
+  const source = ['OPENQASM 2.0;', 'include "qelib1.inc";', 'qreg q[2];', ...all].join('\n')
+  const steps = await measure(
+    source,
+    { ...defaults, channel: 'pauli', probability: 0.15 },
+    AbortSignal.timeout(5000),
+  )
+  expect(steps).toHaveLength(names.length + 1)
+})
+
+test('noisy Bell session recomputes the measurement before the workspace is replaced', async () => {
+  const { saved, result } = await replay(noisyBell, AbortSignal.timeout(5000))
+  expect(saved.session).toEqual(example('bell.qasm'))
+  expect(result.replayed?.settings).toBe(saved.view.experiment)
+  expect(result.replayed?.data[saved.step].counts).toEqual([445, 67, 81, 431])
+  expect(result.replayed?.data[saved.step].postProbabilities[3]).toBeCloseTo(0.82)
 })

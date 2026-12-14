@@ -80,6 +80,8 @@ type Props = Highlight & {
 export function SourceEditor({ initial, onEdit, line, error, gates, stops, onToggle }: Props) {
   const host = useRef<HTMLDivElement>(null)
   const view = useRef<EditorView | null>(null)
+  const external = useRef(initial)
+  external.current = initial
   const edit = useRef(onEdit)
   edit.current = onEdit
   const toggleLine = useRef<(sourceLine: number) => void>(() => {})
@@ -118,7 +120,10 @@ export function SourceEditor({ initial, onEdit, line, error, gates, stops, onTog
           keymap.of([...editorKeys, ...historyKeymap]),
           EditorView.contentAttributes.of({ 'aria-label': 'OpenQASM source', spellcheck: 'false' }),
           EditorView.updateListener.of((update) => {
-            if (update.docChanged) edit.current(update.state.doc.toString())
+            if (update.docChanged) {
+              const source = update.state.doc.toString()
+              if (source !== external.current) edit.current(source)
+            }
           }),
         ],
       }),
@@ -129,6 +134,12 @@ export function SourceEditor({ initial, onEdit, line, error, gates, stops, onTog
       view.current = null
     }
   }, [])
+  // A palette edit is one undoable CodeMirror transaction. Ignore its echo above.
+  useLayoutEffect(() => {
+    const editor = view.current!
+    if (editor.state.doc.toString() !== initial)
+      editor.dispatch({ changes: { from: 0, to: editor.state.doc.length, insert: initial } })
+  }, [initial])
   useLayoutEffect(() => {
     const editor = view.current!
     const ranges = (gates ?? []).map((gate, i) => {

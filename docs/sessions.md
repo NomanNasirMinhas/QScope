@@ -57,6 +57,10 @@ Select q2 and step 3. The second CX produces `(|000⟩ + |111⟩)/√2`. Tracing
 
 Files are plain text. Review both sources and their comments before sharing. The debugger has no session storage service or automatic backup. Reloading starts from the example specified in the URL. A file omits unrun drafts, editor history, camera angles and simulation results. Reopening requires the simulation API. Limits are 256 KiB per file, 16 KiB per source, six qubits and 60 gates.
 
+## Version 2 adds measurement settings
+
+Once you open **Measure**, the session includes `view.experiment` with evolution mode, channel, probability, shots, seed and measurement wire. The version becomes 2. Earlier sessions still open. A saved measurement view checks the trace, then recomputes the noisy results before the workspace changes. [Open the noisy Bell example](../examples/noisy_bell.qscope.json) or read the [replay rules](experiments.md#http-and-replay).
+
 ## Reproduce the checks
 
-See [frontend checks](../frontend/README.md#checks) and the [project setup](../README.md#open-the-react-debugger). The [session tests](../frontend/src/sessionFile.test.ts) exercise round trips, malformed files and out-of-range selections. The [live tests](../frontend/tests/live-api.test.ts) cover replay, cancellation, both repairs, the small rotation and the GHZ selections. To test recovery manually, change the copied JSON’s version to 2 and try opening it. Close the error dialog and check that your previous step and marks remain.
+See [frontend checks](../frontend/README.md#checks) and the [project setup](../README.md#open-the-react-debugger). The [session tests](../frontend/src/sessionFile.test.ts) exercise round trips, malformed files and out-of-range selections. The [live tests](../frontend/tests/live-api.test.ts) cover replay, cancellation, both repairs, the small rotation and the GHZ selections. To test recovery manually, change the copied JSON’s version to 99 and try opening it. Close the error dialog and check that your previous step and marks remain.

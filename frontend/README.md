@@ -17,6 +17,10 @@ Vite serves the debugger on [localhost](http://127.0.0.1:5173/) and forwards req
 
 Open **Examples → Guided exercises** to choose a lesson. Try the [phase guide](http://127.0.0.1:5173/#guide-phase) from the start or open the [sample session](../examples/phase_error.qscope.json) using **Session → Open file**. Download a successful run or copy its JSON to resume later. See [how replay and answer checking work](../docs/sessions.md).
 
+## Measurements and the visual editor
+
+Open the [noisy Bell experiment](http://127.0.0.1:5173/#measure) or choose **Measure**. [The experiment guide](../docs/experiments.md) covers the ensemble, sampled error histories, collapse, CSV export and editing gates. Version 2 sessions carry the measurement settings and seed. **Edit gates** works with the last successful source and supports drag-and-drop and keyboard controls.
+
 ## Breakpoints
 
 Try the [two-stop debugging demo](http://127.0.0.1:5173/#breakpoints). The editor, history and circuit share marks on one-based gate positions. F8 and Shift+F8 jump between the existing snapshots. See the [breakpoint walkthrough](../docs/breakpoints.md) for examples, shortcuts and the rerun rules.

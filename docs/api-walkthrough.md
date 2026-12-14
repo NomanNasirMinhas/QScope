@@ -1,5 +1,7 @@
 # QScope · Following a trace request through FastAPI
 
+For seeded sampling and noisy evolution, see the [experiment endpoint](experiments.md#http-and-replay). This walkthrough covers the ideal trace API.
+
 The goal of this milestone is to let a browser run the same simulations as the terminal debugger. The browser sends OpenQASM text once per edit and receives an entire trace. A cursor in the browser can then step forward or backward without contacting the server.
 
 ## 1 · Send your first request

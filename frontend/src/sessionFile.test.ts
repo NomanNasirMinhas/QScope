@@ -58,7 +58,7 @@ test('normalizes Windows line endings and sorts numeric marks', () => {
 test.each([
   ['invalid JSON', '{}['],
   ['wrong file type', change({ format: 'generic' })],
-  ['unknown version', change({ version: 2 })],
+  ['unknown version', change({ version: 99 })],
   ['file size limit', ' '.repeat(sessionLimit + 1)],
   ['UTF-8 source limit', change({ working: { name: 'test.qasm', source: 'π'.repeat(8193) } })],
   ['path as a filename', change({ working: { name: '../bad.qasm', source: 'text' } })],

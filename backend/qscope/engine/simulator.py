@@ -39,6 +39,13 @@ class Trace:
     snapshots: tuple[Snapshot, ...]
 
 
+def standard_operation(gate: Gate):
+    """Rebuild only canonical operations from validated trace metadata."""
+    if gate.name not in GATE_NAMES:
+        raise ValueError("Unknown operation.")
+    return _STANDARD_GATES[gate.name].base_class(*gate.params)
+
+
 def _snapshot(gate: Gate | None, state: Statevector) -> Snapshot:
     # Copy the values into an immutable tuple. Later gates cannot change history.
     return Snapshot(gate, tuple(state.data.tolist()))

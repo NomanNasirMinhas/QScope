@@ -12,7 +12,8 @@ app = FastAPI(
     version="0.1.0",
     description=(
         "Step through small ideal OpenQASM 2 circuits. Run the example in POST /api/trace "
-        "to find a hidden phase flip. The server keeps no session or circuit history."
+        "to find a phase flip. Use POST /api/experiment for noisy Z-basis measurements. "
+        "The server keeps no session or circuit history."
     ),
     swagger_ui_parameters={"tryItOutEnabled": True},
 )
