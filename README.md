@@ -21,6 +21,12 @@ npm.cmd run dev -- --port 5173 --strictPort
 
 The debugger opens at the Z gate on line 7. Inspect `|11⟩` at step 3, select step 5 to see the effect on probabilities, then replace `z q[0];` with `id q[0];` and press **Run**. Both difference markers should disappear. The [React walkthrough](docs/frontend-walkthrough.md) follows this example from the editor through FastAPI and back. The editor keeps changes in memory. Copy any code you need before switching examples or reloading.
 
+## Jump between breakpoints
+
+Open the [breakpoint demo](http://127.0.0.1:5173/#breakpoints) to compare the phase change at step 3 with its effect on probabilities at step 5. Use **Continue** or **F8** to go forward and **Shift+F8** to return.
+
+Click a gate's line number, toggle its circle in Trace history or Shift-click a gate. **F9** toggles the selected step or the line under the editor caret. Each stop shows the snapshot immediately after the gate. Run selects the first marked step. The [breakpoint walkthrough](docs/breakpoints.md) covers the code, shortcuts and how the debugger handles edits.
+
 ## Inspect one qubit
 
 Choose **Qubits** above the circuit or select any wire label. [Open the interactive qubit tour](http://127.0.0.1:5173/#qubit-tour) and select steps 2, 3 and 4 on the entropy chart. Watch q0 move from the surface of the Bloch sphere into its interior and back. The probability of zero stays at 75% throughout these steps.

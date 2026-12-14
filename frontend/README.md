@@ -13,6 +13,10 @@ npm.cmd run dev -- --port 5173 --strictPort
 
 Vite serves the debugger on [localhost](http://127.0.0.1:5173/) and forwards requests under `/api` to `http://127.0.0.1:8000`. Set `QSCOPE_API` before starting Vite to change the backend origin. Keep the sibling `examples` directory in place for development and builds. Vite imports the circuits as text.
 
+## Breakpoints
+
+Try the [two-stop debugging demo](http://127.0.0.1:5173/#breakpoints). The editor, history and circuit share marks on one-based gate positions. F8 and Shift+F8 jump between the existing snapshots. See the [breakpoint walkthrough](../docs/breakpoints.md) for examples, shortcuts and the rerun rules.
+
 ## Single-qubit inspector
 
 Select a wire or use **Qubits** to inspect the current step. The [qubit tour](http://127.0.0.1:5173/#qubit-tour) loads a reversible entangling circuit. See the [code and math walkthrough](../docs/qubit-inspector.md) for the numerical methods and validation.

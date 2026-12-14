@@ -1,20 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   IconChevronDown,
-  IconChevronLeft,
-  IconChevronRight,
   IconFileText,
   IconPin,
   IconPlayerPlay,
   IconX,
   IconLoader2,
 } from '@tabler/icons-react'
-import { examples, qubitTour, simulate, gateName } from './trace'
+import { examples, qubitTour, simulate } from './trace'
 import type { Session, Problem, Result } from './trace'
 import { SourceEditor } from './SourceEditor'
 import { Circuit } from './Circuit'
 import { Inspector } from './Inspector'
-
+import { TraceHistory } from './TraceHistory'
+import { neighbors, rebaseBreakpoints, startStep, toggleBreakpoint } from './breakpoints'
 import { QubitInspector } from './QubitInspector'
 
 const initial = location.hash === '#qubit-tour' ? qubitTour : examples[0]
@@ -34,15 +33,27 @@ export default function App() {
   const [error, setError] = useState<Problem>()
   const [step, setStep] = useState(0)
   const request = useRef<AbortController | null>(null)
-  const timeline = useRef<HTMLDivElement>(null)
+  const [stops, setStops] = useState<number[]>([])
+  const [removed, setRemoved] = useState(0)
+  const targets = neighbors(stops, step)
   const result = run?.result
   const gates = result?.working.operations ?? []
-  const comparison = result?.comparison
   const stale = run && (run.file.source !== draft.file.source || run.reference !== draft.reference)
   const active = gates[step - 1]
   const line = error?.field === 'source' ? (error.line ?? 0) : stale ? 0 : (active?.line ?? 0)
 
-  async function execute(session: Session, position?: number) {
+  function toggle(at: number) {
+    if (busy) return
+    setStops((old) => toggleBreakpoint(old, at, gates.length))
+    setRemoved(0)
+  }
+
+  function clear() {
+    setStops([])
+    setRemoved(0)
+  }
+
+  async function execute(session: Session, position?: number, freshStops?: number[]) {
     request.current?.abort()
     const controller = new AbortController()
     request.current = controller
@@ -53,8 +64,12 @@ export default function App() {
       if (controller.signal.aborted) return
       setRun({ ...session, result: data })
       setQubit((q) => (q < data.working.numQubits ? q : 0))
-      const last = data.working.operations.length
-      setStep(Math.min(position ?? data.comparison?.firstStateStep ?? last, last))
+      // Change breakpoints only after this request has produced a valid trace.
+      const marks =
+        freshStops ?? (run ? rebaseBreakpoints(stops, run.result.working, data.working) : [])
+      setStops(marks)
+      setRemoved(freshStops ? 0 : stops.length - marks.length)
+      setStep(startStep(data, marks, position))
     } catch (reason) {
       if (controller.signal.aborted) return
       setError(
@@ -72,7 +87,7 @@ export default function App() {
     }
   }
   useEffect(() => {
-    void execute(initial)
+    void execute(initial, undefined, location.hash === '#breakpoints' ? [3, 5] : [])
     return () => request.current?.abort()
   }, [])
 
@@ -90,7 +105,8 @@ export default function App() {
     setRevision((r) => r + 1)
     setRun(undefined)
     setStep(0)
-    void execute(session)
+    clear()
+    void execute(session, undefined, [])
   }
   function toggleReference() {
     if (!run || stale) return
@@ -101,19 +117,23 @@ export default function App() {
   function move(to: number) {
     setStep(Math.max(0, Math.min(to, gates.length)))
   }
-  useEffect(() => {
-    const el = timeline.current?.querySelector<HTMLElement>('[aria-current="step"]')
-    const pane = timeline.current
-    if (!pane || !el) return
-    // Never scroll the document to reveal a history row below the mobile fold.
-    const y = el.getBoundingClientRect().top - pane.getBoundingClientRect().top
-    if (y < 0) pane.scrollTop += y
-    else if (y + el.offsetHeight > pane.clientHeight)
-      pane.scrollTop += y + el.offsetHeight - pane.clientHeight
-  }, [step, result])
 
   useEffect(() => {
     function shortcuts(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.isComposing) return
+      if (!event.ctrlKey && !event.altKey && !event.metaKey) {
+        if (event.key === 'F8') {
+          event.preventDefault()
+          const to = event.shiftKey ? targets.previous : targets.next
+          if (to !== undefined) move(to)
+          return
+        }
+        if (event.key === 'F9') {
+          event.preventDefault()
+          if (!event.repeat) toggle(step)
+          return
+        }
+      }
       if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
         event.preventDefault()
         void execute(draft)
@@ -211,6 +231,9 @@ export default function App() {
               key={revision}
               initial={draft.file.source}
               onEdit={edit}
+              gates={stale || !result ? undefined : gates}
+              stops={stops}
+              onToggle={toggle}
               line={line}
               error={!!error}
             />
@@ -227,38 +250,18 @@ export default function App() {
               </div>
             )}
           </section>
-          <section className="history">
-            <h2>Trace history</h2>
-            <div ref={timeline} className="steps">
-              {result &&
-                [undefined, ...gates].map((gate, k) => (
-                  <button
-                    key={k}
-                    onClick={() => move(k)}
-                    aria-current={step === k ? 'step' : undefined}
-                  >
-                    <span className="number">{String(k).padStart(2, '0')}</span>
-                    <span className="gate-name">
-                      {gateName(gate)}
-                      {comparison?.firstStateStep === k && <small>First state change</small>}
-                      {comparison?.firstProbabilityStep === k && (
-                        <small>First probability change</small>
-                      )}
-                    </span>
-                  </button>
-                ))}
-            </div>
-            <nav aria-label="Trace history">
-              <button disabled={!step} onClick={() => move(step - 1)}>
-                <IconChevronLeft />
-                Back
-              </button>
-              <button disabled={step >= gates.length} onClick={() => move(step + 1)}>
-                Next
-                <IconChevronRight />
-              </button>
-            </nav>
-          </section>
+          <TraceHistory
+            result={result}
+            step={step}
+            move={move}
+            stops={stops}
+            targets={targets}
+            toggle={toggle}
+            clear={clear}
+            busy={busy}
+            removed={removed}
+            clearNotice={() => setRemoved(0)}
+          />
         </aside>
         <main aria-busy={busy}>
           {run ? (
@@ -267,6 +270,8 @@ export default function App() {
                 trace={run.result.working}
                 step={step}
                 move={move}
+                stops={stops}
+                onToggle={toggle}
                 selected={showQubits ? qubit : null}
                 showQubits={setShowQubits}
                 inspect={(q) => {

@@ -262,6 +262,40 @@ main,
   color: var(--blue);
   border-left: 3px solid var(--blue);
 }
+.editor .gate-line {
+  position: relative;
+  cursor: pointer;
+}
+.editor .gate-line:hover {
+  color: var(--blue);
+  background: var(--pale);
+}
+.editor .gate-line::after,
+.operation.marked .ordinal::after {
+  content: '';
+  width: 0.56rem;
+  height: 0.56rem;
+  border-radius: 50%;
+  position: absolute;
+  left: 0.48rem;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.editor .gate-line:hover::after {
+  box-shadow: inset 0 0 0 1.5px var(--orange);
+}
+.editor .breakpoint-line::after,
+.operation.marked .ordinal::after {
+  background: var(--orange);
+}
+.operation.marked .ordinal {
+  position: relative;
+}
+.operation.marked .ordinal::after {
+  left: calc(100% + 0.28rem);
+  width: 0.45rem;
+  height: 0.45rem;
+}
 .editor .bad-line,
 .problem {
   background: var(--warm);
@@ -300,8 +334,125 @@ code b {
   display: flex;
   flex-direction: column;
 }
-.history h2 {
-  margin: 0.55rem 0.45rem 0.45rem;
+.history-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.2rem;
+  padding: 0.52rem 0.2rem 0.45rem 0.45rem;
+}
+.stop-count,
+.stop-notice {
+  display: flex;
+  align-items: center;
+  gap: 0.28rem;
+  color: var(--muted);
+  font-size: 0.83rem;
+}
+.stop-count span {
+  font-weight: 520;
+  font-variant-numeric: tabular-nums;
+}
+.stop-count button,
+.stop-notice button {
+  padding: 0.23rem;
+}
+.stop-count svg.tabler-icon,
+.stop-notice svg.tabler-icon {
+  width: 1rem;
+  height: 1rem;
+}
+.stop-notice {
+  font-size: 0.8rem;
+  background: #fff6dd;
+  color: #765200;
+  justify-content: space-between;
+  padding: 0.15rem 0.45rem;
+}
+.history {
+  container-type: inline-size;
+}
+.trace-row {
+  display: flex;
+  position: relative;
+  flex: 1 0 auto;
+  min-height: 2.5rem;
+  border-radius: 0.2rem;
+}
+.trace-row.current {
+  background: var(--pale);
+}
+.trace-row .stop-toggle {
+  padding: 0.2rem;
+  width: 2rem;
+  flex: none;
+  margin: 0 0.2rem;
+  align-self: flex-start;
+  min-height: 2.2rem;
+}
+.stop-toggle span {
+  width: 0.78rem;
+  height: 0.78rem;
+  border-radius: 50%;
+  border: 1.5px dashed #8c97ac;
+}
+.stop-toggle:hover span {
+  border: 1.5px solid var(--orange);
+}
+.stop-toggle[aria-pressed='true'] span {
+  background: var(--orange);
+  border: 1px solid white;
+  box-shadow: 0 0 0 1px var(--orange);
+}
+.stop-toggle:hover:not(:disabled) {
+  background: var(--warm);
+}
+.stop-controls {
+  display: flex;
+  align-items: stretch;
+  border: 1px solid #c1cce1;
+  border-radius: 0.36rem;
+  overflow: hidden;
+}
+.stop-controls button {
+  color: var(--blue);
+  font-size: 0.92rem;
+  border-radius: 0;
+}
+.stop-controls button:disabled {
+  color: var(--muted);
+}
+.history nav .stop-controls button {
+  padding: 0.3rem 0.55rem;
+  gap: 0.32rem;
+}
+.stop-controls button + button {
+  border-left: 1px solid #c1cce1;
+}
+.stop-controls button:not(:disabled) {
+  background: #eff4ff;
+}
+.stop-controls button:not(:disabled):hover {
+  background: var(--pale);
+}
+.stop-controls svg.tabler-icon {
+  width: 0.97rem;
+  height: 0.97rem;
+}
+@container (max-width: 20.5rem) {
+  .history nav > button span {
+    display: none;
+  }
+  .history nav > button {
+    min-width: 2rem;
+  }
+  .history-heading h2 {
+    font-size: 1.08rem;
+  }
+  .stop-count {
+    font-size: 0.76rem;
+  }
 }
 .steps {
   display: flex;
@@ -310,21 +461,21 @@ code b {
   overflow: auto;
   margin-bottom: 0.5rem;
 }
-.steps button {
+.steps .step-jump {
   display: flex;
   align-items: flex-start;
   justify-content: flex-start;
   text-align: left;
-  padding: 0.42rem 0.4rem 0.42rem 2.65rem;
+  padding: 0.42rem 0.2rem 0.42rem 2.65rem;
+  min-width: 0;
+  flex: 1;
   gap: 1rem;
   position: relative;
-  min-height: 2.5rem;
-  flex: 1 0 auto;
   font-weight: 490;
   line-height: 1.36;
   border-radius: 0.16rem;
 }
-.steps button:before {
+.steps .step-jump:before {
   content: '';
   position: absolute;
   left: 1.1rem;
@@ -333,17 +484,17 @@ code b {
   width: 1.5px;
   background: #707993;
 }
-.steps button:first-child:before {
+.trace-row:first-child .step-jump:before {
   top: 1.06rem;
 }
-.steps button:last-child:before {
+.trace-row:last-child .step-jump:before {
   bottom: auto;
   height: 1.06rem;
 }
-.steps button:only-child:before {
+.trace-row:only-child .step-jump:before {
   display: none;
 }
-.steps button:after {
+.steps .step-jump:after {
   content: '';
   position: absolute;
   left: 0.79rem;
@@ -354,11 +505,11 @@ code b {
   background: white;
   border-radius: 50%;
 }
-.steps button[aria-current] {
+.steps .step-jump[aria-current] {
   background: var(--pale);
   font-weight: 670;
 }
-.steps button[aria-current]:after {
+.steps .step-jump[aria-current]:after {
   background: var(--blue);
   border-color: white;
 }
@@ -384,6 +535,7 @@ button[aria-current] .number {
 }
 .history nav {
   display: flex;
+  align-items: center;
   justify-content: space-between;
   border-top: 1px solid var(--line);
   padding: 0.4rem 0 0.9rem;
@@ -793,7 +945,7 @@ progress::-moz-progress-bar {
   .reading code span {
     margin-right: 0.75rem;
   }
-  .steps button {
+  .steps .step-jump {
     padding-left: 2.25rem;
     gap: 0.4rem;
   }
@@ -803,8 +955,13 @@ progress::-moz-progress-bar {
     font-size: 1.26rem;
   }
   .editor .cm-lineNumbers .cm-gutterElement {
-    width: 2.6rem;
-    padding-right: 0.6rem;
+    width: 2.95rem;
+    padding-right: 0.42rem;
+  }
+  .editor .gate-line::after {
+    left: 0.25rem;
+    width: 0.48rem;
+    height: 0.48rem;
   }
   .editor .cm-editor {
     font-size: 1rem;
@@ -846,13 +1003,13 @@ progress::-moz-progress-bar {
   .history {
     border: 0;
   }
-  .history h2 {
-    margin: 0.45rem;
-  }
   .history nav {
-    display: none;
+    padding: 0.4rem 0;
   }
-  .steps button {
+  .trace-row {
+    min-height: 2.3rem;
+  }
+  .steps .step-jump {
     font-size: 0.95rem;
     min-height: 2rem;
   }
@@ -937,8 +1094,12 @@ progress::-moz-progress-bar {
     order: 5;
     border-top: 1px solid var(--line);
   }
+  .steps {
+    max-height: 22rem;
+    flex: auto;
+  }
   .history nav {
-    display: flex;
+    padding-bottom: 0.9rem;
   }
   .controls {
     gap: 0.54rem;

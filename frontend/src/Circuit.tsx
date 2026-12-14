@@ -14,12 +14,23 @@ type Props = {
   trace: Trace
   step: number
   move: (n: number) => void
+  stops: number[]
+  onToggle: (step: number) => void
   selected: number | null
   showQubits: (active: boolean) => void
   inspect: (q: number) => void
 }
 
-export function Circuit({ trace, step, move, selected, showQubits, inspect }: Props) {
+export function Circuit({
+  trace,
+  step,
+  move,
+  selected,
+  showQubits,
+  inspect,
+  stops,
+  onToggle,
+}: Props) {
   const chart = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const { operations, numQubits } = trace
@@ -143,10 +154,23 @@ export function Circuit({ trace, step, move, selected, showQubits, inspect }: Pr
             <button
               key={i}
               aria-current={step === i + 1 ? 'step' : undefined}
-              aria-label={'Step ' + (i + 1) + ', ' + gateName(gate)}
-              title={gateName(gate) + ' · Line ' + gate.line}
-              className="operation"
-              onClick={() => move(i + 1)}
+              aria-label={
+                'Step ' +
+                (i + 1) +
+                ', ' +
+                gateName(gate) +
+                (stops.includes(i + 1) ? ', breakpoint' : '')
+              }
+              title={
+                gateName(gate) +
+                ' · Line ' +
+                gate.line +
+                ' · Shift+click to ' +
+                (stops.includes(i + 1) ? 'remove' : 'add') +
+                ' breakpoint'
+              }
+              className={'operation' + (stops.includes(i + 1) ? ' marked' : '')}
+              onClick={(event) => (event.shiftKey ? onToggle(i + 1) : move(i + 1))}
             >
               <span className="ordinal">{i + 1}</span>
               <span className="targets">

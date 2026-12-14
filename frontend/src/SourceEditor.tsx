@@ -8,7 +8,11 @@ import {
   keymap,
   lineNumbers,
 } from '@codemirror/view'
+import type { Gate } from './trace'
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands'
+
+// Leave Ctrl/Cmd+Enter for the workspace Run shortcut. CodeMirror normally inserts a line.
+const editorKeys = defaultKeymap.filter((binding) => binding.key !== 'Mod-Enter')
 
 type Highlight = { line: number; error: boolean }
 const mark = StateEffect.define<Highlight>()
@@ -27,6 +31,23 @@ const gutter = gutterLineClass.compute([active, 'doc'], (state) => {
   return line && line <= state.doc.lines
     ? RangeSet.of(gutterMarker.range(state.doc.line(line).from))
     : RangeSet.empty
+})
+
+// Use the parser's line numbers. Header lines, comments and stale drafts have no targets.
+const gateMarker = new (class extends GutterMarker {
+  elementClass = 'gate-line'
+})()
+const stopMarker = new (class extends GutterMarker {
+  elementClass = 'gate-line breakpoint-line'
+})()
+const setLines = StateEffect.define<RangeSet<GutterMarker>>()
+const gateLines = StateField.define<RangeSet<GutterMarker>>({
+  create: () => RangeSet.empty,
+  update(current, tx) {
+    for (const effect of tx.effects) if (effect.is(setLines)) return effect.value
+    return tx.docChanged ? RangeSet.empty : current
+  },
+  provide: (field) => gutterLineClass.from(field),
 })
 
 // Only highlight tokens. The Python parser is authoritative for the QASM subset.
@@ -49,12 +70,23 @@ const colors = EditorView.decorations.compute(['doc', active], (state) => {
   return Decoration.set(ranges, true)
 })
 
-type Props = Highlight & { initial: string; onEdit: (value: string) => void }
-export function SourceEditor({ initial, onEdit, line, error }: Props) {
+type Props = Highlight & {
+  initial: string
+  onEdit: (value: string) => void
+  gates?: Gate[]
+  stops: number[]
+  onToggle: (step: number) => void
+}
+export function SourceEditor({ initial, onEdit, line, error, gates, stops, onToggle }: Props) {
   const host = useRef<HTMLDivElement>(null)
   const view = useRef<EditorView | null>(null)
   const edit = useRef(onEdit)
   edit.current = onEdit
+  const toggleLine = useRef<(sourceLine: number) => void>(() => {})
+  toggleLine.current = (sourceLine) => {
+    const index = gates?.findIndex((gate) => gate.line === sourceLine)
+    if (index !== undefined && index >= 0) onToggle(index + 1)
+  }
   // The parent keys this component by file load, never by keystroke.
   useLayoutEffect(() => {
     const editor = new EditorView({
@@ -62,12 +94,28 @@ export function SourceEditor({ initial, onEdit, line, error }: Props) {
       state: EditorState.create({
         doc: initial,
         extensions: [
-          lineNumbers(),
+          lineNumbers({
+            domEventHandlers: {
+              click(editor, block) {
+                toggleLine.current(editor.state.doc.lineAt(block.from).number)
+                return true
+              },
+            },
+          }),
+          gateLines,
+          EditorView.domEventHandlers({
+            keydown(event, editor) {
+              if (event.key !== 'F9' || event.ctrlKey || event.altKey || event.metaKey) return false
+              if (!event.repeat)
+                toggleLine.current(editor.state.doc.lineAt(editor.state.selection.main.head).number)
+              return true
+            },
+          }),
           active,
           gutter,
           colors,
           history(),
-          keymap.of([...defaultKeymap, ...historyKeymap]),
+          keymap.of([...editorKeys, ...historyKeymap]),
           EditorView.contentAttributes.of({ 'aria-label': 'OpenQASM source', spellcheck: 'false' }),
           EditorView.updateListener.of((update) => {
             if (update.docChanged) edit.current(update.state.doc.toString())
@@ -81,6 +129,14 @@ export function SourceEditor({ initial, onEdit, line, error }: Props) {
       view.current = null
     }
   }, [])
+  useLayoutEffect(() => {
+    const editor = view.current!
+    const ranges = (gates ?? []).map((gate, i) => {
+      const marker = stops.includes(i + 1) ? stopMarker : gateMarker
+      return marker.range(editor.state.doc.line(gate.line).from)
+    })
+    editor.dispatch({ effects: setLines.of(RangeSet.of(ranges)) })
+  }, [gates, stops])
   useLayoutEffect(() => {
     const editor = view.current!
     editor.dispatch({ effects: mark.of({ line, error }) })

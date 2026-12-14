@@ -1,3 +1,4 @@
+import { neighbors, rebaseBreakpoints, startStep } from '../src/breakpoints'
 import { afterAll, beforeAll, expect, test, vi } from 'vitest'
 import { reduceQubit, localDistance } from '../src/qubit'
 import { inspect } from '../src/analysis'
@@ -102,5 +103,30 @@ test('an invalid source reports the editable line through the proxy', async () =
   await expect(run({ ...flip, file: { ...flip.file, source } })).rejects.toMatchObject({
     field: 'source',
     line: 7,
+  })
+})
+
+test('breakpoints jump from a phase change to the first observable probability change', async () => {
+  const result = await run(flip)
+  const marks = [3, 5]
+  const first = startStep(result, marks)
+  const second = neighbors(marks, first).next!
+  const steps = result.comparison!.steps
+  expect(result.working.operations[first - 1].line).toBe(7)
+  expect(steps[first].fidelity).toBeCloseTo(0)
+  expect(steps[first].probabilityDistance).toBeCloseTo(0)
+  expect(steps[second].probabilityDistance).toBeCloseTo(1)
+  expect(neighbors(marks, second).previous).toBe(first)
+})
+
+test('a new gate and a comment move the same Z breakpoint to its new source line', async () => {
+  const original = await run(flip)
+  const source = flip.file.source.replace('z q[0];', '// slot added\nid q[0];\nz q[0];')
+  const changed = await run({ file: { ...flip.file, source }, reference: null })
+  const marks = rebaseBreakpoints([3, 5], original.working, changed.working)
+  expect(marks).toEqual([4, 6])
+  expect(changed.working.operations[startStep(changed, marks) - 1]).toMatchObject({
+    line: 9,
+    name: 'z',
   })
 })

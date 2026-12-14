@@ -90,11 +90,11 @@ const response = await fetch('/api/trace', {
 
 ### 4. A click changes one number
 
-On a successful run, `App.tsx` selects the first different state, falling back to the last gate. A pin or clear action can preserve the current position. The position is bounded by the number of gates.
+On a successful run, `App.tsx` uses `startStep` in `breakpoints.ts` to select the first marked gate. Without marks it selects the first different state or falls back to the last gate. Pinning or clearing the reference preserves the current position. The [breakpoint walkthrough](breakpoints.md) explains how marks move after edits.
 
 ~~~ts
-const last = data.working.operations.length
-setStep(Math.min(position ?? data.comparison?.firstStateStep ?? last, last))
+const end = result.working.operations.length
+return Math.min(position ?? stops[0] ?? result.comparison?.firstStateStep ?? end, end)
 ~~~
 
 The initial state occupies index 0. Five gates produce six snapshots. At step 3, the gate lives at `operations[2]` and the resulting state lives at `snapshots[3]`. The source line comes from the gate’s `line` field. Comments and blank lines therefore do not break the mapping.
@@ -148,8 +148,8 @@ From the project root, run `.\.venv\Scripts\python.exe -m pytest -q backend`. Fr
 
 | Command | Coverage |
 | --- | --- |
-| `npm.cmd test` | 18 unit tests for phase alignment, qubit reductions, entropy, bit ordering and formatting |
-| `npm.cmd run test:live` | 11 integration tests in `tests/live-api.test.ts` using the real TypeScript client, Vite proxy and FastAPI service |
+| `npm.cmd test` | 27 unit tests for phase alignment, qubit reductions, entropy, bit ordering, formatting and breakpoints |
+| `npm.cmd run test:live` | 13 integration tests in `tests/live-api.test.ts` using the real TypeScript client, Vite proxy and FastAPI service |
 | `npm.cmd run build` | Strict TypeScript checks and the Vite production build |
 | `npm.cmd run test:sites` | Four static routing and packaging checks after building |
 
