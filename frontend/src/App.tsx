@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import {
   IconChevronDown,
   IconFileText,
+  IconFolderOpen,
   IconPin,
   IconPlayerPlay,
   IconX,
@@ -15,8 +16,14 @@ import { Inspector } from './Inspector'
 import { TraceHistory } from './TraceHistory'
 import { neighbors, rebaseBreakpoints, startStep, toggleBreakpoint } from './breakpoints'
 import { QubitInspector } from './QubitInspector'
+import { SessionDialog } from './SessionDialog'
+import { GuideBanner } from './GuideBanner'
+import { guides, type Progress } from './guides'
+import { defaultView, fitView, type Checkpoint, type ViewSettings } from './sessionFile'
+import './sessions.css'
 
-const initial = location.hash === '#qubit-tour' ? qubitTour : examples[0]
+const tutorial = guides.find((g) => location.hash === '#guide-' + g.id)
+const initial = tutorial?.session ?? (location.hash === '#qubit-tour' ? qubitTour : examples[0])
 type Run = Session & { result: Result }
 const blank: Session = {
   file: { name: 'untitled.qasm', source: 'OPENQASM 2.0;\ninclude "qelib1.inc";\nqreg q[2];\n' },
@@ -25,8 +32,19 @@ const blank: Session = {
 
 export default function App() {
   const [draft, setDraft] = useState(initial)
-  const [showQubits, setShowQubits] = useState(initial === qubitTour || location.hash === '#qubits')
-  const [qubit, setQubit] = useState(0)
+  const [view, setView] = useState<ViewSettings>({
+    ...defaultView,
+    inspector: initial === qubitTour || location.hash === '#qubits' ? 'qubits' : 'statevector',
+  })
+  const [guide, setGuide] = useState<Progress | null>(
+    tutorial ? { id: tutorial.id, task: 0 } : null,
+  )
+  const [sessionOpen, setSessionOpen] = useState(false)
+  const loadedSource = useRef(initial.file.source)
+  const showQubits = view.inspector === 'qubits'
+  function updateView(change: Partial<ViewSettings>) {
+    setView((previous) => ({ ...previous, ...change }))
+  }
   const [revision, setRevision] = useState(0)
   const [run, setRun] = useState<Run>()
   const [busy, setBusy] = useState(false)
@@ -63,7 +81,7 @@ export default function App() {
       const data = await simulate(session, controller.signal)
       if (controller.signal.aborted) return
       setRun({ ...session, result: data })
-      setQubit((q) => (q < data.working.numQubits ? q : 0))
+      setView((current) => fitView(current, data))
       // Change breakpoints only after this request has produced a valid trace.
       const marks =
         freshStops ?? (run ? rebaseBreakpoints(stops, run.result.working, data.working) : [])
@@ -87,7 +105,7 @@ export default function App() {
     }
   }
   useEffect(() => {
-    void execute(initial, undefined, location.hash === '#breakpoints' ? [3, 5] : [])
+    void execute(initial, tutorial ? 0 : undefined, location.hash === '#breakpoints' ? [3, 5] : [])
     return () => request.current?.abort()
   }, [])
 
@@ -97,16 +115,51 @@ export default function App() {
     setError(undefined)
     setDraft({ ...draft, file: { ...draft.file, source } })
   }
-  function open(session: Session) {
-    if (stale && !window.confirm('Discard your unrun changes?')) return
+  function canReplace() {
+    return (
+      (!stale && draft.file.source === loadedSource.current) ||
+      window.confirm(
+        stale || !run
+          ? 'Replace your unsaved source? Your edits will be lost.'
+          : 'Replace your edited circuit? Download a session first if you want to keep it.',
+      )
+    )
+  }
+
+  function restore(saved: Checkpoint, result: Result) {
+    if (!canReplace()) return false
+    request.current?.abort()
+    loadedSource.current = saved.session.file.source
+    setDraft(saved.session)
+    setRun({ ...saved.session, result })
+    setStep(saved.step)
+    setStops(saved.breakpoints)
+    setView(saved.view)
+    setGuide(saved.guide)
+    setRemoved(0)
+    setError(undefined)
+    setRevision((n) => n + 1)
+    return true
+  }
+
+  function open(session: Session, lesson?: Progress) {
+    if (!canReplace()) return
+    loadedSource.current = session.file.source
     setDraft(session)
-    setQubit(0)
-    if (session === qubitTour) setShowQubits(true)
+    setView({
+      ...defaultView,
+      inspector: session === qubitTour || (!lesson && showQubits) ? 'qubits' : 'statevector',
+    })
+    setGuide(lesson ?? null)
     setRevision((r) => r + 1)
     setRun(undefined)
     setStep(0)
     clear()
-    void execute(session, undefined, [])
+    void execute(session, lesson ? 0 : undefined, [])
+  }
+  function startGuide(id: string) {
+    const selected = guides.find((g) => g.id === id)
+    if (selected) open(selected.session, { id, task: 0 })
   }
   function toggleReference() {
     if (!run || stale) return
@@ -120,7 +173,7 @@ export default function App() {
 
   useEffect(() => {
     function shortcuts(event: KeyboardEvent) {
-      if (event.defaultPrevented || event.isComposing) return
+      if (sessionOpen || event.defaultPrevented || event.isComposing) return
       if (!event.ctrlKey && !event.altKey && !event.metaKey) {
         if (event.key === 'F8') {
           event.preventDefault()
@@ -164,7 +217,7 @@ export default function App() {
   })
 
   return (
-    <div className="app">
+    <div className={'app' + (guide ? ' learning' : '')}>
       <header className="toolbar">
         <h1>
           <img src="/qscope.png" alt="" />
@@ -175,18 +228,42 @@ export default function App() {
           <select
             aria-label="Examples"
             value=""
-            onChange={(e) => open(examples[Number(e.target.value)])}
+            onChange={(e) => {
+              const value = e.target.value
+              if (value.startsWith('guide-')) startGuide(value.slice(6))
+              else open(examples[Number(value)])
+            }}
           >
             <option value="" disabled>
               Load example
             </option>
-            {examples.map(({ file }, index) => (
-              <option key={file.name} value={index}>
-                {file.name}
-              </option>
-            ))}
+            <optgroup label="Guided exercises">
+              {guides.map((g) => (
+                <option key={g.id} value={'guide-' + g.id}>
+                  {g.name}
+                </option>
+              ))}
+            </optgroup>
+            <optgroup label="Circuits">
+              {examples.map(({ file }, index) => (
+                <option key={file.name} value={index}>
+                  {file.name}
+                </option>
+              ))}
+            </optgroup>
           </select>
         </label>
+        <button
+          className="session-button"
+          onClick={() => setSessionOpen(true)}
+          disabled={busy}
+          aria-label="Session"
+          title="Save or open a session"
+          aria-haspopup="dialog"
+        >
+          <IconFolderOpen />
+          <span>Session</span>
+        </button>
         <span className="mode">
           <span aria-hidden="true" />
           Ideal simulation
@@ -211,13 +288,37 @@ export default function App() {
           {busy ? <IconLoader2 className="spin" /> : <IconPlayerPlay />}Run
         </button>
       </header>
+      {guide && (
+        <GuideBanner
+          key={revision}
+          progress={guide}
+          run={run}
+          step={step}
+          view={view}
+          stale={!!stale}
+          busy={busy}
+          update={setGuide}
+          restart={() => startGuide(guide.id)}
+        />
+      )}
+      {sessionOpen && (
+        <SessionDialog
+          close={() => setSessionOpen(false)}
+          restore={restore}
+          checkpoint={
+            run && !stale ? { session: draft, step, breakpoints: stops, view, guide } : null
+          }
+        />
+      )}
       <div className="workspace">
         <aside>
           <section className="source">
             <div className="tab-strip">
               <div className="tab">
                 <IconFileText />
-                {draft.file.name}
+                <span className="file-name" title={draft.file.name}>
+                  {draft.file.name}
+                </span>
                 <button
                   aria-label="Close file and start a new circuit"
                   title="New circuit"
@@ -272,12 +373,11 @@ export default function App() {
                 move={move}
                 stops={stops}
                 onToggle={toggle}
-                selected={showQubits ? qubit : null}
-                showQubits={setShowQubits}
-                inspect={(q) => {
-                  setQubit(q)
-                  setShowQubits(true)
-                }}
+                selected={showQubits ? view.qubit : null}
+                showQubits={(active) =>
+                  updateView({ inspector: active ? 'qubits' : 'statevector' })
+                }
+                inspect={(q) => updateView({ qubit: q, inspector: 'qubits' })}
               />
               {showQubits ? (
                 <QubitInspector
@@ -285,11 +385,19 @@ export default function App() {
                   result={run.result}
                   step={step}
                   move={move}
-                  qubit={qubit}
-                  select={setQubit}
+                  qubit={view.qubit}
+                  select={(qubit) => updateView({ qubit })}
+                  showReference={view.showReference}
+                  setShowReference={(showReference) => updateView({ showReference })}
                 />
               ) : (
-                <Inspector key={revision} run={run} step={step} />
+                <Inspector
+                  key={revision}
+                  run={run}
+                  step={step}
+                  view={view}
+                  updateView={updateView}
+                />
               )}
             </>
           ) : (

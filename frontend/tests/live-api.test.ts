@@ -1,3 +1,12 @@
+import sample from '../../examples/phase_error.qscope.json?raw'
+import { checkTask, guides } from '../src/guides'
+import {
+  defaultView,
+  decodeSession,
+  encodeSession,
+  replay,
+  type ViewSettings,
+} from '../src/sessionFile'
 import { neighbors, rebaseBreakpoints, startStep } from '../src/breakpoints'
 import { afterAll, beforeAll, expect, test, vi } from 'vitest'
 import { reduceQubit, localDistance } from '../src/qubit'
@@ -129,4 +138,85 @@ test('a new gate and a comment move the same Z breakpoint to its new source line
     line: 9,
     name: 'z',
   })
+})
+
+test('a shared checkpoint recomputes the phase error even with a forged result', async () => {
+  const json = JSON.stringify({ ...JSON.parse(sample), result: { comparison: null } })
+  const { saved, result } = await replay(json, AbortSignal.timeout(5000))
+  expect(saved.session).toEqual(flip)
+  expect(saved.breakpoints).toEqual([3, 5])
+  expect(result.comparison?.firstStateStep).toBe(saved.step)
+  expect(result.working.snapshots[saved.step].amplitudes[3][0]).toBeCloseTo(-Math.SQRT1_2)
+})
+
+test('an invalid circuit or a missing gate fails to restore', async () => {
+  const saved = decodeSession(sample)
+  const session = {
+    ...saved.session,
+    file: {
+      ...saved.session.file,
+      source: saved.session.file.source.replace('z q[0];', 'z q[9];'),
+    },
+  }
+  await expect(
+    replay(encodeSession({ ...saved, session }), AbortSignal.timeout(5000)),
+  ).rejects.toMatchObject({ field: 'source', line: 7 })
+  await expect(
+    replay(encodeSession({ ...saved, step: 6 }), AbortSignal.timeout(5000)),
+  ).rejects.toThrow('last gate')
+})
+
+test('aborting a restore prevents applying the session', async () => {
+  const controller = new AbortController()
+  controller.abort()
+  await expect(replay(sample, controller.signal)).rejects.toMatchObject({ name: 'AbortError' })
+})
+
+test.each([
+  ['phase', 3, 5],
+  ['cx', 2, 2],
+] as const)(
+  'guide %s checks the real divergence and verifies repairs',
+  async (id, state, probability) => {
+    const guide = guides.find((g) => g.id === id)!
+    const session = guide.session
+    const result = await run(session)
+    const check = (task: number, step: number) =>
+      checkTask({ id, task }, session, { result, step, view: defaultView }).passed
+    expect(check(0, 0)).toBe(false)
+    expect(check(0, state)).toBe(true)
+    if (id === 'phase') {
+      expect(check(1, state)).toBe(false)
+      expect(check(1, probability)).toBe(true)
+    }
+    const final = { id, task: guide.tasks.length - 1 }
+    expect(check(final.task, probability)).toBe(false)
+    const repaired = { ...session, file: { ...session.file, source: session.reference!.source } }
+    const attempt = { result: await run(repaired), step: state, view: defaultView }
+    expect(checkTask(final, repaired, attempt).passed).toBe(true)
+    expect(checkTask(final, { ...repaired, reference: null }, attempt).passed).toBe(false)
+  },
+)
+
+test('GHZ guide distinguishes a selected wire from the final basis row', async () => {
+  const session = example('ghz.qasm')
+  const result = await run(session)
+  const check = (task: number, step: number, view: ViewSettings) =>
+    checkTask({ id: 'ghz', task }, session, { result, step, view }).passed
+  const q2: ViewSettings = { ...defaultView, inspector: 'qubits', qubit: 2 }
+  expect(check(0, 2, q2)).toBe(false)
+  expect(check(0, 3, { ...q2, qubit: 1 })).toBe(false)
+  expect(check(0, 3, q2)).toBe(true)
+  expect(check(1, 3, { ...defaultView, basis: 0 })).toBe(false)
+  expect(check(1, 3, { ...defaultView, basis: 7 })).toBe(true)
+})
+
+test('a small coherent error can still trip the probability marker after a near repair', async () => {
+  const file = { ...flip.file, source: flip.file.source.replace('z q[0];', 'ry(0.00001) q[0];') }
+  const session = { ...flip, file }
+  const result = await run(session)
+  expect(result.comparison?.firstStateStep).toBeNull()
+  expect(result.comparison?.firstProbabilityStep).toBe(4)
+  const attempt = { result, step: 4, view: defaultView }
+  expect(checkTask({ id: 'phase', task: 2 }, session, attempt).passed).toBe(false)
 })

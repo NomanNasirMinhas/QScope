@@ -19,7 +19,23 @@ Set-Location frontend
 npm.cmd run dev -- --port 5173 --strictPort
 ~~~
 
-The debugger opens at the Z gate on line 7. Inspect `|11⟩` at step 3, select step 5 to see the effect on probabilities, then replace `z q[0];` with `id q[0];` and press **Run**. Both difference markers should disappear. The [React walkthrough](docs/frontend-walkthrough.md) follows this example from the editor through FastAPI and back. The editor keeps changes in memory. Copy any code you need before switching examples or reloading.
+The debugger opens at the Z gate on line 7. Inspect `|11⟩` at step 3, select step 5 to see the effect on probabilities, then replace `z q[0];` with `id q[0];` and press **Run**. Both difference markers should disappear. The [React walkthrough](docs/frontend-walkthrough.md) follows this example from the editor through FastAPI and back. To keep your work, run the draft successfully and choose **Session → Download** before leaving the page.
+
+## Debug a circuit with a guide
+
+Choose **Examples → Guided exercises** or open one of the local guides below. Each starts at step 0. Select a gate or a basis row, inspect a qubit, or edit the circuit as the guide requests. Use **Check answer** for feedback based on the live simulation.
+
+| Guide | Question |
+|---|---|
+| [The hidden phase flip](http://127.0.0.1:5173/#guide-phase) | How can two orthogonal states produce the same measurement probabilities? |
+| [The reversed control](http://127.0.0.1:5173/#guide-cx) | Why does a controlled X leave the state untouched when the operands are reversed here? |
+| [Three-qubit correlations](http://127.0.0.1:5173/#guide-ghz) | How can q2 look random while the three outcomes always agree? |
+
+## Share a reproducible session
+
+Try **Session → Open file** with [phase_error.qscope.json](examples/phase_error.qscope.json). The debugger reopens at step 3 with `|11⟩` selected, the changed-only filter on and breakpoints at steps 3 and 5. Press **F8** to see interference change the outcomes.
+
+**Download** and **Copy JSON** include your source, any pinned reference, debugger settings and current task. Review the plain text before sharing it. QScope reruns the sources through FastAPI when opening a session. The [session walkthrough](docs/sessions.md) explains the file format, validation, exercises and math.
 
 ## Jump between breakpoints
 
@@ -103,6 +119,8 @@ Use `trace_qasm(text)` to load source with line numbers and `compare_traces(refe
 
 ## Development
 
+The [GitHub workflow](.github/workflows/engine.yml) runs Python, frontend, production packaging and live API checks on pushes and pull requests. See the [frontend checks](frontend/README.md#checks) for local commands.
+
 ~~~powershell
 .\.venv\Scripts\python.exe -m pytest -q backend
 .\.venv\Scripts\python.exe -m ruff check backend benchmarks
@@ -117,7 +135,7 @@ Use `trace_qasm(text)` to load source with line numbers and `compare_traces(refe
 | [api](backend/qscope/api) | HTTP routes, request models and response serialization |
 | [cli.py](backend/qscope/cli.py) | Command-line display and navigation |
 | [tests](backend/tests) | Analytical cases, generated circuits, input checks and interactive tests |
-| [examples](examples) | Six editable circuits |
+| [examples](examples) | Six editable circuits and a replayable phase-flip session |
 | [benchmarks](benchmarks) | Simulation timings and an independent Qiskit check of the inspector |
 | [frontend](frontend) | React debugger, TypeScript API client, Vite settings and browser-side tests |
 | [React walkthrough](docs/frontend-walkthrough.md) | Follow a phase error through the UI and reproduce the tests |

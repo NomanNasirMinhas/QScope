@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef } from 'react'
 import { IconLink, IconUnlink } from '@tabler/icons-react'
 import { BlochSphere } from './BlochSphere'
 import { reduceQubit, localDistance, type LocalState } from './qubit'
@@ -151,10 +151,19 @@ type Props = {
   move: (step: number) => void
   qubit: number
   select: (q: number) => void
+  showReference: boolean
+  setShowReference: (on: boolean) => void
 }
 
-export function QubitInspector({ result, step, move, qubit, select }: Props) {
-  const [showReference, setShowReference] = useState(false)
+export function QubitInspector({
+  result,
+  step,
+  move,
+  qubit,
+  select,
+  showReference,
+  setShowReference,
+}: Props) {
   const { working, comparison, comparisonIssue } = result
   const reference = comparison ? result.reference : null
   const trace = showReference && reference ? reference : working

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import type { ViewSettings } from './sessionFile'
 import { IconChevronDown } from '@tabler/icons-react'
 import { amplitude, explanation, inspect, ket, percent, phaseText } from './analysis'
 import type { Complex, FileData, Gate, Result, Session } from './trace'
@@ -54,11 +54,15 @@ function Reading({
   )
 }
 
-type Props = { run: Session & { result: Result }; step: number }
+type Props = {
+  run: Session & { result: Result }
+  step: number
+  view: ViewSettings
+  updateView: (patch: Partial<ViewSettings>) => void
+}
 
-export function Inspector({ run, step }: Props) {
-  const [basis, setBasis] = useState<number>()
-  const [filter, setFilter] = useState(false)
+export function Inspector({ run, step, view, updateView }: Props) {
+  const { basis, changedOnly: filter } = view
   const { working, comparison, comparisonIssue } = run.result
   const reference = comparison ? run.result.reference : null
   const { rows, shared } = inspect(
@@ -66,7 +70,7 @@ export function Inspector({ run, step }: Props) {
     reference?.snapshots[step].amplitudes,
   )
   const selected =
-    (basis !== undefined && rows[basis]) ||
+    (basis !== null && rows[basis]) ||
     rows.find((r) => r.changed) ||
     rows.find((r) => r.probability > 1e-12) ||
     rows[0]
@@ -85,7 +89,7 @@ export function Inspector({ run, step }: Props) {
             <select
               aria-label="Inspect basis state"
               value={selected.index}
-              onChange={(e) => setBasis(Number(e.target.value))}
+              onChange={(e) => updateView({ basis: Number(e.target.value) })}
             >
               {rows.map((row) => (
                 <option key={row.index} value={row.index}>
@@ -127,7 +131,7 @@ export function Inspector({ run, step }: Props) {
                 type="checkbox"
                 role="switch"
                 checked={filter}
-                onChange={(e) => setFilter(e.target.checked)}
+                onChange={(e) => updateView({ changedOnly: e.target.checked })}
               />
             </label>
           )}
@@ -152,7 +156,7 @@ export function Inspector({ run, step }: Props) {
                   <tr
                     key={row.index}
                     className={row.changed ? 'changed' : ''}
-                    onClick={() => setBasis(row.index)}
+                    onClick={() => updateView({ basis: row.index })}
                   >
                     <td>
                       <button aria-pressed={selected.index === row.index}>

@@ -1,0 +1,28 @@
+{
+  "format": "qscope-session",
+  "version": 1,
+  "working": {
+    "name": "phase_error.qasm",
+    "source": "OPENQASM 2.0;\ninclude \"qelib1.inc\";\nqreg q[2];\n// Hidden phase flip\nh q[0];\ncx q[0],q[1];\nz q[0];\nh q[0];\nh q[1];"
+  },
+  "reference": {
+    "name": "reference.qasm",
+    "source": "OPENQASM 2.0;\ninclude \"qelib1.inc\";\nqreg q[2];\n// Keep the time slots aligned by doing nothing at step 3.\nh q[0];\ncx q[0],q[1];\nid q[0];\nh q[0];\nh q[1];"
+  },
+  "step": 3,
+  "breakpoints": [
+    3,
+    5
+  ],
+  "view": {
+    "inspector": "statevector",
+    "qubit": 0,
+    "basis": 3,
+    "changedOnly": true,
+    "showReference": false
+  },
+  "guide": {
+    "id": "phase",
+    "task": 0
+  }
+}

@@ -139,7 +139,7 @@ Select the **Qubits** view or a wire label. The [single-qubit walkthrough](qubit
 
 - **Ctrl+Enter** or **Cmd+Enter** runs the current draft. Outside the editor and form controls, use Left and Right to step and Home and End to jump to the ends.
 - Select a gate, history row or basis row directly. The file tab’s close control starts a new two-qubit program. The pin control clears an existing reference.
-- This version keeps edits and pins in memory. Copy anything you want to retain before switching examples or reloading. Source files on disk stay unchanged.
+- **Session → Download** saves a successful run’s sources, position, breakpoints, inspector settings and current exercise. Use **Open file** or **Paste JSON** to replay it. Unsaved edits stay in memory. See the [guide and session walkthrough](sessions.md).
 - The simulator accepts 1–6 qubits and up to 60 gates in a restricted OpenQASM 2 program. All runs start in the all-zero state and use ideal unitary evolution. The results are pre-measurement probabilities. There is no hardware connection, shot sampling or noise model.
 
 ## Reproduce the checks
@@ -148,8 +148,8 @@ From the project root, run `.\.venv\Scripts\python.exe -m pytest -q backend`. Fr
 
 | Command | Coverage |
 | --- | --- |
-| `npm.cmd test` | 27 unit tests for phase alignment, qubit reductions, entropy, bit ordering, formatting and breakpoints |
-| `npm.cmd run test:live` | 13 integration tests in `tests/live-api.test.ts` using the real TypeScript client, Vite proxy and FastAPI service |
+| `npm.cmd test` | 47 unit tests for phase alignment, qubit reductions, entropy, bit ordering, formatting, breakpoints and session validation |
+| `npm.cmd run test:live` | 20 integration tests in `tests/live-api.test.ts` using the real TypeScript client, Vite proxy and FastAPI service, including replay and guided repairs |
 | `npm.cmd run build` | Strict TypeScript checks and the Vite production build |
 | `npm.cmd run test:sites` | Four static routing and packaging checks after building |
 

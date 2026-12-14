@@ -1,4 +1,4 @@
-name: Quantum engine
+name: QScope checks
 on: [push, pull_request]
 permissions:
   contents: read
@@ -14,3 +14,28 @@ jobs:
       - run: python -m pytest -q backend
       - run: python -m ruff check backend benchmarks
       - run: python -m ruff format --check backend benchmarks
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+        working-directory: frontend
+      - run: npm test
+        working-directory: frontend
+      - run: python benchmarks/validate_qubits.py
+      - run: npm run build
+        working-directory: frontend
+      - run: npm run test:sites
+        working-directory: frontend
+      - name: Replay sessions and check the debugger through the preview proxy
+        shell: bash
+        run: |
+          set -eu
+          python -m uvicorn qscope.main:app --host 127.0.0.1 --port 8000 &
+          api=$!
+          (cd frontend && exec node node_modules/vite/bin/vite.js preview --port 5173 --strictPort) &
+          web=$!
+          trap 'kill "$api" "$web" 2>/dev/null || true' EXIT
+          curl -fsS --retry 15 --retry-delay 1 --retry-all-errors http://127.0.0.1:5173/api/health
+          npm --prefix frontend run test:live
