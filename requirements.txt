@@ -1,0 +1,9 @@
+# Core runtime dependencies (mirrored from backend/pyproject.toml)
+fastapi>=0.115,<1
+pydantic>=2.11,<3
+uvicorn>=0.34,<1
+numpy>=2.0,<3
+qiskit>=2.3,<3
+
+# Install the local QScope backend package in editable mode
+-e ./backend

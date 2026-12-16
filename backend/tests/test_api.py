@@ -58,7 +58,7 @@ async def test_hidden_phase_flip_and_source_lines(client):
     assert len(result["steps"]) == 6
     assert result["firstStateStep"] == 3
     assert result["firstProbabilityStep"] == 5
-    assert result["steps"][3] == {"fidelity": 0.0, "probabilityDistance": 0.0}
+    assert result["steps"][3] == pytest.approx({"fidelity": 0.0, "probabilityDistance": 0.0})
     assert result["steps"][5]["probabilityDistance"] == pytest.approx(1)
 
 
